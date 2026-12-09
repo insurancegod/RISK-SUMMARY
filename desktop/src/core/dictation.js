@@ -1,12 +1,14 @@
 // On-device dictation: record the mic, ship 16-bit PCM WAV to the Rust
 // whisper.cpp backend, and insert the transcript through the normal input
 // path (execCommand fires `input`, so state + debounced save + native undo
-// all behave exactly like typing). Desktop only — in browser mode the mic
-// buttons still render (the smoke test asserts their presence) but a click
-// explains the feature needs the desktop app.
+// all behave exactly like typing). Desktop only — in browser mode the
+// hotkey explains the feature needs the desktop app.
 //
-// Hotkey: Cmd/Ctrl+Shift+Space toggles recording on the last-focused
-// editable. Esc cancels. Clicking the mic (or the hotkey) again stops.
+// Activation is KEYBOARD-ONLY by design: Cmd/Ctrl+Shift+Space toggles
+// recording on the last-focused editable (the expanded format bar shows the
+// key). Esc cancels; the hotkey again stops. A floating indicator shows
+// recording state. The shortcut lives in ui/inputs.js's sibling listener
+// here and is advertised in the format bar + shortcut sheet (Cmd+/).
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -21,13 +23,6 @@ let rec = null;          // active recording session (see startRecording)
 let lastPath = null;     // path of the last-focused editable (hotkey target)
 let pending = false;     // toggle() awaiting the model check — ignore re-entry
 let unlistenProgress = null;
-
-/* ---------- markup ---------- */
-
-export function micBtn(path) {
-  return '<button class="btn ghost mic" data-mic="' + path + '"' +
-    ' title="Dictate into this field — or press Cmd+Shift+Space" aria-label="Dictate">🎙</button>';
-}
 
 /* ---------- wiring ---------- */
 
@@ -60,21 +55,7 @@ export function wireDictation() {
     toggle(b.dataset.mic);
   });
 
-  // The format-bar mic: always on screen (the bar is sticky), so dictation
-  // is one click away from anywhere. Targets the last-focused field, else
-  // the first rich field on the current tab.
-  const barMic = $('#fmtMic');
-  if (barMic) {
-    barMic.addEventListener('mousedown', function (e) {
-      e.preventDefault();
-      if (rec) { stopRecording(); return; }
-      const path = bestTargetPath();
-      if (!path) { toast('Click into a text box first, then dictate'); return; }
-      toggle(path);
-    });
-  }
-
-  // Push-to-talk hotkey.
+  // Push-to-talk hotkey (the only activation path).
   document.addEventListener('keydown', function (e) {
     if (e.code !== HOTKEY_SPACE || !(e.metaKey || e.ctrlKey) || e.shiftKey !== true) return;
     // The mic buttons live on the Summary tab; jump there if needed.
@@ -166,10 +147,8 @@ async function startRecording(path, el) {
 
   const session = {
     path: path, el: el,
-    // Prefer the field's own mic button; fall back to the format-bar mic so
-    // the recording state is always visible somewhere.
-    btn: document.querySelector('[data-mic="' + path + '"]') || document.getElementById('fmtMic'),
-    ind: null,            // floating indicator for targets without a mic button
+    btn: null,            // no mic buttons anymore — shortcut-only activation
+    ind: null,            // floating indicator carries the recording state
     stream: stream, actx: actx, node: node,
     chunks: chunks, rate: actx.sampleRate, t0: Date.now(), timer: null
   };

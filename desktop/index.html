@@ -25,26 +25,33 @@
     <button class="tab" data-tab="named"><span class="dot"></span>Named insureds</button>
   </nav>
   <div class="fmtbar disabled" id="fmtbar" aria-label="Text format">
-    <button class="fb" data-cmd="bold" title="Bold"><b>B</b></button>
-    <button class="fb" data-cmd="italic" title="Italic"><i>I</i></button>
-    <button class="fb" data-cmd="underline" title="Underline"><u>U</u></button>
-    <button class="fb" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
-    <span class="sep"></span>
-    <select id="fmtBlock" aria-label="Paragraph style"><option value="">Style</option><option value="P">Body</option><option value="H2">Heading</option><option value="H3">Subheading</option><option value="BLOCKQUOTE">Quote</option></select>
-    <select id="fmtSize" aria-label="Font size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="4">Large</option><option value="5">X-large</option><option value="6">XX-large</option></select>
-    <select id="fmtColor" aria-label="Text color"><option value="">Color</option><option value="#1d2430">Black</option><option value="#a3122a">Red</option><option value="#0f4d22">Green</option><option value="#1f4e8c">Blue</option><option value="#8a5a00">Amber</option></select>
-    <span class="sep"></span>
-    <button class="fb" data-cmd="insertUnorderedList" title="Bulleted list">&bull; List</button>
-    <button class="fb" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
-    <button class="fb" data-cmd="outdent" title="Decrease indent">&lsaquo; Indent</button>
-    <button class="fb" data-cmd="indent" title="Increase indent">Indent &rsaquo;</button>
-    <span class="sep"></span>
-    <button class="fb" data-cmd="hilite" title="Highlight">Highlight</button>
-    <button class="fb" data-cmd="removeFormat" title="Clear formatting">Clear</button>
-    <button class="fb" data-cmd="undo" title="Undo">Undo</button>
-    <button class="fb" data-cmd="redo" title="Redo">Redo</button>
-    <span class="sep"></span>
-    <button class="fb mic" id="fmtMic" title="Dictate into the focused text box — or press Cmd+Shift+Space" aria-label="Dictate">🎙</button>
+    <div class="fb-core">
+      <button class="fb" data-cmd="bold" title="Bold (Cmd+B)"><b>B</b></button>
+      <button class="fb" data-cmd="italic" title="Italic (Cmd+I)"><i>I</i></button>
+      <button class="fb" data-cmd="underline" title="Underline (Cmd+U)"><u>U</u></button>
+      <button class="fb" data-cmd="strikeThrough" title="Strikethrough (Cmd+Shift+X)"><s>S</s></button>
+      <span class="sep"></span>
+      <select id="fmtBlock" aria-label="Paragraph style"><option value="">Style</option><option value="P">Body</option><option value="H2">Heading</option><option value="H3">Subheading</option><option value="BLOCKQUOTE">Quote</option></select>
+      <select id="fmtSize" aria-label="Font size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="4">Large</option><option value="5">X-large</option><option value="6">XX-large</option></select>
+      <select id="fmtColor" aria-label="Text color"><option value="">Color</option><option value="#1d2430">Black</option><option value="#a3122a">Red</option><option value="#0f4d22">Green</option><option value="#1f4e8c">Blue</option><option value="#8a5a00">Amber</option></select>
+      <button class="fb expand" id="fmtExpand" aria-expanded="false" title="More formatting options"><span class="car">▾</span> More</button>
+    </div>
+    <div class="fb-wrap">
+      <div class="fb-more">
+        <button class="fb" data-cmd="insertUnorderedList" title="Bulleted list (Cmd+Shift+L)">&bull; List</button>
+        <button class="fb" data-cmd="insertOrderedList" title="Numbered list (Cmd+Shift+O)">1. List</button>
+        <button class="fb" data-cmd="outdent" title="Decrease indent">&lsaquo; Indent</button>
+        <button class="fb" data-cmd="indent" title="Increase indent">Indent &rsaquo;</button>
+        <span class="sep"></span>
+        <button class="fb" data-cmd="hilite" title="Highlight (Cmd+Shift+H)">Highlight</button>
+        <button class="fb" data-cmd="removeFormat" title="Clear formatting (Cmd+Shift+K)">Clear</button>
+        <button class="fb" data-cmd="undo" title="Undo (Cmd+Z)">Undo</button>
+        <button class="fb" data-cmd="redo" title="Redo (Cmd+Shift+Z)">Redo</button>
+        <span class="sep"></span>
+        <span class="fbdic" title="Dictation runs on a keyboard shortcut only">🎙 Dictate <kbd>⌘⇧ Space</kbd></span>
+        <span class="fbdic ghost" title="Press Cmd+/ anywhere for the full shortcut sheet">⌨ Shortcuts <kbd>⌘/</kbd></span>
+      </div>
+    </div>
   </div>
 </header>
 <main id="main"></main>

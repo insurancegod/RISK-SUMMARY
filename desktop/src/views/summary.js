@@ -5,7 +5,6 @@ import { $, $$, esc } from '../core/utils.js';
 import { snapshot } from '../core/undo.js';
 import { render } from './tabs.js';
 import { tableHtml } from './table.js';
-import { micBtn } from '../core/dictation.js';
 
 /* ---------- drag-to-reorder ---------- */
 
@@ -96,27 +95,14 @@ export function wireSectionDrag() {
   }
 }
 
-// The rich field a section's mic button dictates into (first writable spot).
-function dictPath(s, i) {
-  const p = 'sections.' + i;
-  if (s.type === 'rich') return p + '.html';
-  if (s.type === 'twocol') return p + '.left';
-  if (s.type === 'losses' && s.groups && s.groups[0] && s.groups[0].rows && s.groups[0].rows[0]) {
-    return p + '.groups.0.rows.0.html';
-  }
-  return null;
-}
-
 function sectionTools(s, i) {
-  const mic = dictPath(s, i);
-  return '<span class="tools">' + (mic ? micBtn(mic) : '') +
+  return '<span class="tools">' +
     '<button class="btn ghost" data-act="secUp" data-i="' + i + '" title="Move up" aria-label="Move up">Up</button><button class="btn ghost" data-act="secDown" data-i="' + i + '" title="Move down" aria-label="Move down">Down</button><button class="btn ghost" data-act="secDup" data-i="' + i + '" title="Duplicate section" aria-label="Duplicate section">Duplicate</button><button class="btn ghost danger" data-act="secDel" data-i="' + i + '" aria-label="Remove section">Remove</button></span>';
 }
 
-function kvHtml(rows, path, one, mic) {
+function kvHtml(rows, path, one) {
   return '<div class="kv' + (one ? ' one' : '') + '">' + rows.map(function (r, j) {
     return '<div class="row"><div class="k" contenteditable="plaintext-only" data-txt="' + path + '.' + j + '.k">' + esc(r.k) + '</div><div class="v" contenteditable="plaintext-only" data-txt="' + path + '.' + j + '.v">' + esc(r.v) + '</div>' +
-      (mic ? micBtn(path + '.' + j + '.v') : '') +
       '<button class="x" data-act="kvDel" data-path="' + path + '" data-i="' + j + '" aria-label="Remove field">&times;</button></div>';
   }).join('') + '</div>' +
   '<div class="addbar"><button class="btn small" data-act="kvAdd" data-path="' + path + '">Add field</button></div>';
@@ -124,7 +110,7 @@ function kvHtml(rows, path, one, mic) {
 
 export function renderSummary() {
   const S = state.S;
-  var h = '<div class="card" data-sec="acct"><div class="card-h gray"><span class="title">Account</span><button class="chev" data-collapse="acct" aria-label="Collapse">▾</button></div><div class="card-b" style="padding:0">' + kvHtml(S.header, 'header', false, true) + '</div></div>';
+  var h = '<div class="card" data-sec="acct"><div class="card-h gray"><span class="title">Account</span><button class="chev" data-collapse="acct" aria-label="Collapse">▾</button></div><div class="card-b" style="padding:0">' + kvHtml(S.header, 'header', false) + '</div></div>';
   S.sections.forEach(function (s, i) {
     var p = 'sections.' + i;
     h += '<div class="card' + (isCollapsed(s.id) ? ' collapsed' : '') + '" data-sec="' + s.id + '"><div class="card-h"><button class="grip" data-grip title="Drag to reorder this section" aria-label="Drag to reorder section">⠿</button><span class="title" contenteditable="plaintext-only" data-txt="' + p + '.title">' + esc(s.title) + '</span><button class="chev" data-collapse="' + s.id + '" aria-label="Collapse">▾</button>' + sectionTools(s, i) + '</div><div class="card-b">';

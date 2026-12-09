@@ -122,6 +122,58 @@ async function openRenewalPicker() {
   if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
 }
 
+/* ---------- shortcut sheet (Cmd+/) ---------- */
+
+const SHORTCUTS = [
+  ['Navigate', [
+    ['⌘1 – ⌘7', 'Switch to tab 1–7'],
+    ['⌘/', 'This shortcut sheet'],
+    ['⌘S', 'Save now']
+  ]],
+  ['Formatting', [
+    ['⌘B / ⌘I / ⌘U', 'Bold / italic / underline'],
+    ['⌘⇧X', 'Strikethrough'],
+    ['⌘⇧L', 'Bulleted list'],
+    ['⌘⇧O', 'Numbered list'],
+    ['⌘⇧H', 'Highlight'],
+    ['⌘⇧K', 'Clear formatting'],
+    ['⌘Z / ⌘⇧Z', 'Undo / redo']
+  ]],
+  ['Sections & tables', [
+    ['⌘⇧↑ / ⌘⇧↓', 'Move the focused section up / down'],
+    ['⌘⇧A', 'Add a row under the focused row'],
+    ['Enter', 'Next row (adds one at the end)'],
+    ['Alt+↑ / ↓', 'Move the selected row'],
+    ['Alt+← / →', 'Move the selected column'],
+    ['Esc', 'Clear selection / cancel dictation']
+  ]],
+  ['Dictation', [
+    ['⌘⇧Space', 'Start / stop dictation into the focused field'],
+    ['Esc', 'Cancel dictation (audio discarded)']
+  ]]
+];
+
+export function openShortcuts() {
+  let dlg = document.getElementById('dlgShortcuts');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'dlgShortcuts';
+    dlg.innerHTML =
+      '<div class="dlg-h"><span>Keyboard shortcuts</span><button class="btn ghost" data-close>Close</button></div>' +
+      '<div class="dlg-b" style="max-height:70vh;overflow:auto">' +
+      SHORTCUTS.map(function (grp) {
+        return '<div class="hd" style="font-weight:700;text-transform:uppercase;font-size:.75em;color:var(--muted);margin:10px 0 4px">' + esc(grp[0]) + '</div>' +
+          grp[1].map(function (row) {
+            return '<div class="histrow"><span class="hlabel"><kbd style="border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 6px;background:var(--band)">' + esc(row[0]) + '</kbd></span><span class="note">' + esc(row[1]) + '</span></div>';
+          }).join('');
+      }).join('') +
+      '</div>';
+    document.body.appendChild(dlg);
+    dlg.querySelector('[data-close]').addEventListener('click', function () { closeDlg(dlg); });
+  }
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+
 /* ---------- wiring ---------- */
 
 export function wireDialogs() {

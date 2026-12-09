@@ -52,9 +52,14 @@ after that transcription is fully offline on any of the three platforms.
 - **Drag to reorder** — grab the ⠿ grip on any section header and drop it where
   you want the section; the insertion point is highlighted, and Cmd/Ctrl+Z
   reverses a reorder. Up/Down buttons remain for keyboard/touch.
-- **Format bar + dictation mic stay on screen** — the sticky toolbar carries
-  bold/lists/sizes/colors plus the 🎙 dictation mic (or Cmd+Shift+Space), so
-  both are one click away from anywhere in the worksheet.
+- **Expandable format bar** — the sticky toolbar shows the everyday controls
+  (B/I/U/S, style, size, color); **More** expands it Apple-Pencil-style to
+  lists, indent, highlight, clear and undo/redo, plus chips that spell out the
+  🎙 dictation key (⌘⇧Space) and the shortcut sheet (⌘/). Open/closed state is
+  remembered between sessions.
+- **Dictation by keyboard only** — ⌘⇧Space anywhere: your words land in the
+  focused field (or the last one you were in); Esc cancels. No buttons to hunt.
+- **⌘/ shortcut sheet** — every shortcut, grouped, on demand.
 - **Collapsible cards** — click the chevron on any section header to fold it; state is remembered.
 - **Load example** in the File dialog fills a realistic sample worksheet so you can see the tool in action.
 - **Saved timestamp** — the status line shows when the current worksheet was last saved.

@@ -52,7 +52,7 @@ node .claude/skills/run-risk-summary/driver.mjs desktop-shot /tmp/rs-native.png
   renders → re-rate headline math ($85,200 from factory factors) → live
   recalc on edit → persistence across reload → PDF export downloads a real
   `%PDF` file → scenario chips → book-memory scope rules → diff engine →
-  mic buttons + format-bar mic render → drag-grip section reorder (+ undo) →
+  dictation is shortcut-only (no mic buttons; hotkey explains browser mode), expandable format bar + shortcut sheet → drag-grip section reorder (+ undo) →
   table row/column selection, clipboard TSV copy, row/column moves, CSV paste
   and PDF-prose unwrap. Dictation is UI-presence only in web mode — headless
   Chrome has no mic; the audio path is covered by

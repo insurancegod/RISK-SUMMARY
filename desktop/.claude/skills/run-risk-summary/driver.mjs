@@ -316,22 +316,26 @@ async function cmdFlow() {
   check('vault button hidden in browser mode', vaultHidden);
   check('desktop-only note explains hidden vault/history', await page.locator('#desktopOnlyNote').isVisible());
 
-  // 11. Dictation — UI presence + graceful browser-mode behavior.
-  // Headless Chrome has no mic; the audio/transcription path is covered by
-  // the cargo test (src-tauri: dictate::tests::transcribes_speech_fixture).
-  const micCount = await page.locator('[data-mic]').count();
-  check('mic buttons render (sections + account fields)', micCount >= 10, micCount + ' mic buttons');
-  await page.click('[data-mic]');
+  // 11. Dictation is keyboard-shortcut ONLY; the format bar expands.
+  // Headless Chrome has no mic; the audio path is covered by the cargo test
+  // (src-tauri: dictate::tests::transcribes_speech_fixture).
+  check('no mic buttons (dictation is shortcut-only)', (await page.locator('[data-mic]').count()) === 0);
+  await page.keyboard.press('Control+Shift+Space');
   await page.waitForFunction(() => document.getElementById('toast').classList.contains('on'), { timeout: 4000 });
   const toastTxt = await page.locator('#toast').textContent();
-  check('browser mode: mic click explains desktop-only', /desktop/i.test(toastTxt), toastTxt);
+  check('dictation hotkey explains desktop-only in browser mode', /desktop/i.test(toastTxt), toastTxt);
+  const barCollapsed = await page.locator('.fb-more').evaluate(el => el.getBoundingClientRect().height < 4);
+  check('format bar starts collapsed', barCollapsed);
+  await page.click('#fmtExpand');
+  await page.waitForFunction(() => document.getElementById('fmtbar').classList.contains('open'));
+  const chip = await page.locator('.fbdic').first().textContent();
+  check('expanded bar shows the dictation shortcut', /Space/.test(chip), chip);
+  await page.keyboard.press('Meta+/');
+  await page.waitForSelector('#dlgShortcuts[open]');
+  check('Cmd+/ opens the shortcut sheet', true);
+  await page.click('#dlgShortcuts [data-close]');
 
-  // 12. Always-accessible controls: format-bar mic + drag-to-reorder
-  check('format-bar dictation mic present', (await page.locator('#fmtMic').count()) === 1);
-  await page.click('#fmtMic');
-  await page.waitForFunction(() => document.getElementById('toast').classList.contains('on'), { timeout: 4000 });
-  const barToast = await page.locator('#toast').textContent();
-  check('format-bar mic explains desktop-only in browser mode', /desktop/i.test(barToast), barToast);
+  // 12. Drag-to-reorder
 
   // drag section 0 by its grip onto section 2 (upper half) -> [1,2,0,...]
   const t0 = await page.evaluate(() => RS.state.sections.map(s => s.title));
@@ -479,9 +483,28 @@ async function cmdE2E() {
   await page.click('[data-cmd="bold"]');
   check('e2e: bold applies to selection',
     await page.evaluate((i) => /<(b|strong)>/i.test(RS.state.sections[i].html), richIdx));
+  // Clear lives in the expandable "More" row — open the bar first.
+  if (!(await page.locator('#fmtbar').evaluate(el => el.classList.contains('open')))) {
+    await page.click('#fmtExpand');
+  }
   await page.click('[data-cmd="removeFormat"]');
   check('e2e: clear formatting',
     await page.evaluate((i) => !/<(b|strong)>/i.test(RS.state.sections[i].html), richIdx));
+  // List shortcut on a clean field (headless Chrome eats some
+  // Meta+Shift+letter combos; the handler accepts Cmd or Ctrl, so drive it
+  // with Ctrl here — real users press Cmd).
+  const rich2 = await page.evaluate(() => RS.state.sections.findIndex((s, ix) => s.type === 'rich' && ix > 0));
+  const sel2 = '[data-rich="sections.' + rich2 + '.html"]';
+  await page.click(sel2);
+  await page.type(sel2, 'bullet me');
+  await page.keyboard.press('Control+Shift+L');
+  check('e2e: Shift+Cmd/Ctrl+L bullets the paragraph',
+    await page.evaluate((i) => /<ul>/i.test(RS.state.sections[i].html), rich2));
+  const secT = await page.evaluate(() => RS.state.sections.map(s => s.title));
+  await page.click('[data-txt="sections.0.title"]');
+  await page.keyboard.press('Meta+Shift+ArrowDown');
+  await page.waitForFunction((t0) => RS.state.sections[1] && RS.state.sections[1].title === t0[0], secT);
+  check('e2e: Cmd+Shift+Down moves the section', true);
 
   // 6. Re-rate: mutate a factor, reset, save as my defaults
   await page.click('.tab[data-tab="rerate"]');
@@ -599,12 +622,17 @@ async function cmdE2E() {
   check('e2e: style prefs apply',
     await page.evaluate(() => document.body.classList.contains('serif') && document.body.classList.contains('compact')));
   await page.click('#dlgStyle [data-close]');
+  // ensure the format bar is open; its state must persist across the reload
+  if (!(await page.locator('#fmtbar').evaluate(el => el.classList.contains('open')))) {
+    await page.click('#fmtExpand');
+  }
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('.tab');
   check('e2e: reload persists prefs + field + auto counts',
     await page.evaluate(() => {
       const a = RS.state.rerate.autoClasses.find(x => x.label === 'Zeta');
       return document.body.classList.contains('serif') &&
+        document.getElementById('fmtbar').classList.contains('open') &&
         RS.state.header.some(h => h.v === 'E2E field value') &&
         !!a && a.count === 2;
     }));

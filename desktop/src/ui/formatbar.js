@@ -1,8 +1,11 @@
 // Rich-text format bar: bold/italic/underline/lists/sizes/colors over
 // contenteditable areas, with selection tracking so focus can be restored.
+// The bar is expandable (Apple-Pencil style): a compact core row plus an
+// animated "More" row; open/closed state persists in meta.
 
 import { $, $$ } from '../core/utils.js';
 import { toast } from './toast.js';
+import { getMeta, setMeta } from '../io/storage.js';
 
 let savedRange = null;
 let lastRich = null;
@@ -24,16 +27,49 @@ export function fmtState() {
 
 function restore() {
   if (!lastRich || !document.body.contains(lastRich)) return false;
-  lastRich.focus({ preventScroll: true });
-  if (savedRange) {
-    const s = getSelection();
+  const s = getSelection();
+  // A live selection inside the field always wins (keyboard-shortcut path);
+  // the saved range is only for toolbar clicks that would steal focus, and
+  // only while its nodes are still in the document (re-renders detach them).
+  if (!(s.rangeCount && lastRich.contains(s.anchorNode)) && savedRange &&
+      document.contains(savedRange.startContainer)) {
     s.removeAllRanges();
     s.addRange(savedRange);
   }
+  lastRich.focus({ preventScroll: true });
+  return true;
+}
+
+// Shared command path: used by the bar buttons AND the keyboard shortcuts
+// (Cmd+Shift+L etc. route through here so both behave identically).
+export function fmtCommand(cmd, v) {
+  if (!restore()) { toast('Tap into a text box first'); return false; }
+  if (cmd === 'hilite') {
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('hiliteColor', false, '#fff3a3');
+    document.execCommand('styleWithCSS', false, false);
+  } else {
+    document.execCommand(cmd, false, v || null);
+  }
+  lastRich.dispatchEvent(new Event('input', { bubbles: true }));
+  fmtState();
   return true;
 }
 
 export function wireFormatBar() {
+  // Expand / collapse ("More" row), persisted across sessions.
+  const bar = $('#fmtbar');
+  const exp = $('#fmtExpand');
+  function setOpen(open, persist) {
+    bar.classList.toggle('open', open);
+    exp.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (persist) setMeta('fmtbar', open ? 'open' : '');
+  }
+  exp.addEventListener('click', function () {
+    setOpen(!bar.classList.contains('open'), true);
+  });
+  getMeta('fmtbar').then(function (v) { setOpen(v === 'open', false); });
+
   document.addEventListener('selectionchange', function () {
     const s = getSelection();
     if (!s.rangeCount) return;
@@ -51,19 +87,7 @@ export function wireFormatBar() {
   $$('#fmtbar [data-cmd]').forEach(function (b) {
     b.addEventListener('mousedown', function (e) { e.preventDefault(); });
     b.addEventListener('touchstart', function (e) { e.preventDefault(); b.click(); }, { passive: false });
-    b.addEventListener('click', function () {
-      if (!restore()) return toast('Tap into a text box first');
-      const c = b.dataset.cmd, v = b.dataset.v || null;
-      if (c === 'hilite') {
-        document.execCommand('styleWithCSS', false, true);
-        document.execCommand('hiliteColor', false, '#fff3a3');
-        document.execCommand('styleWithCSS', false, false);
-      } else {
-        document.execCommand(c, false, v);
-      }
-      lastRich.dispatchEvent(new Event('input', { bubbles: true }));
-      fmtState();
-    });
+    b.addEventListener('click', function () { fmtCommand(b.dataset.cmd, b.dataset.v || null); });
   });
 
   $('#fmtBlock').addEventListener('change', function (e) {

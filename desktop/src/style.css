@@ -30,14 +30,30 @@ button{cursor:pointer}
 .tabs::-webkit-scrollbar{display:none}
 .tab{border:0;background:none;padding:9px 12px;border-bottom:3px solid transparent;color:var(--muted);white-space:nowrap;font-weight:600;font-size:.9em;letter-spacing:.03em;text-transform:uppercase}
 .tab.on{color:var(--accent);border-bottom-color:var(--accent)}
-.fmtbar{display:flex;gap:4px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);overflow-x:auto;background:#fafbfc;-webkit-overflow-scrolling:touch}
+.fmtbar{display:flex;flex-direction:column;align-items:stretch;gap:0;border-top:1px solid var(--line);background:#fafbfc}
+.fb-core{display:flex;gap:4px;align-items:center;padding:6px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .fmtbar .fb{min-width:34px;height:32px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 8px}
 .fmtbar .fb:active,.fmtbar .fb.on{background:#efe3e5;border-color:#d7b8bd}
 .fmtbar select{height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 6px}
 .fmtbar .sep{width:1px;height:22px;background:var(--line);margin:0 4px;flex:none}
-/* dim the format controls when no rich field is focused — but keep the
-   dictation mic at full strength: it works regardless of focus */
-.fmtbar.disabled > :not(.mic){opacity:.45}
+/* dim format controls when no rich field is focused; the informational
+   chips (dictation / shortcuts) stay at full strength */
+.fmtbar.disabled .fb-core > :not(#fmtExpand){opacity:.45}
+.fmtbar.disabled .fb-more > :not(.fbdic){opacity:.45}
+
+/* ---------- expandable format bar (Apple-Pencil style) ---------- */
+.fb-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .18s ease}
+.fmtbar.open .fb-wrap{grid-template-rows:1fr}
+/* visibility (not just overflow) so collapsed buttons leave the tab order
+   and hit-testing instead of lurking invisibly */
+.fb-more{display:flex;gap:4px;align-items:center;overflow:hidden;min-height:0;padding:0 10px;visibility:hidden;transition:visibility .18s}
+.fmtbar.open .fb-more{padding:0 10px 6px;visibility:visible}
+#fmtExpand{margin-left:auto;flex:none}
+#fmtExpand .car{display:inline-block;transition:transform .18s ease}
+.fmtbar.open #fmtExpand .car{transform:rotate(180deg)}
+.fbdic{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:7px;padding:4px 9px;font-size:.82em;color:var(--muted);background:#fff;white-space:nowrap;flex:none}
+.fbdic.ghost{border-style:solid;border-color:transparent;background:transparent}
+.fbdic kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:.92em;background:var(--band);color:var(--ink);font-family:inherit}
 .status{font-size:.78em;color:var(--muted);white-space:nowrap}
 main{max-width:1040px;margin:0 auto;padding:16px 12px 80px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
@@ -186,10 +202,7 @@ a.btn{text-decoration:none;display:inline-block;max-width:100%;overflow:hidden;t
 #vvCanvas{max-width:100%;height:auto;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 
 /* ---------- dictation ---------- */
-.btn.mic{padding:2px 7px;font-size:.95em;line-height:1.2}
-.btn.mic.rec,.fb.mic.rec{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);animation:micpulse 1.1s ease-in-out infinite}
-.btn.mic.busy,.fb.mic.busy{opacity:.55;cursor:progress}
-.fb.mic{min-width:40px}
+
 @keyframes micpulse{0%,100%{opacity:1}50%{opacity:.55}}
 .pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0}
 .pbar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}

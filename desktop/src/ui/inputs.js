@@ -5,9 +5,11 @@
 import { state, changed, saveNow, updateBrand } from '../core/state.js';
 import { $, num, fmtMoneyInput, uid, selectAll } from '../core/utils.js';
 import { sanitize } from '../core/sanitize.js';
-import { doUndo, doRedo } from '../core/undo.js';
+import { doUndo, doRedo, snapshot } from '../core/undo.js';
 import { setTab, TABS, render } from '../views/tabs.js';
 import { recalc, renderRerate } from '../views/rerate.js';
+import { fmtCommand } from './formatbar.js';
+import { openShortcuts } from './dialogs.js';
 import * as memory from '../core/memory.js';
 import { toast } from './toast.js';
 
@@ -244,6 +246,41 @@ export function wireInputEvents() {
   });
 }
 
+// Move the section containing the focused element up/down (Cmd+Shift+↑/↓).
+function moveFocusedSection(dir) {
+  const ae = document.activeElement;
+  const card = ae && ae.closest && ae.closest('.card[data-sec]');
+  const secId = card ? card.dataset.sec : null;
+  if (!secId || secId === 'acct') { toast('Click into the section you want to move'); return; }
+  const idx = state.S.sections.findIndex(function (s) { return s.id === secId; });
+  const to = idx + dir;
+  if (idx < 0 || to < 0 || to >= state.S.sections.length) return;
+  snapshot();
+  const s = state.S.sections.splice(idx, 1)[0];
+  state.S.sections.splice(to, 0, s);
+  changed();
+  render();
+}
+
+// Insert an empty row under the focused table row (Cmd+Shift+A).
+function addRowAtFocused() {
+  const ae = document.activeElement;
+  const cell = ae && ae.dataset && ae.dataset.cell;
+  if (!cell) { toast('Click into a table first'); return; }
+  const m = /^(.*\.rows)\.(\d+)\.cells\.(.*)$/.exec(cell);
+  if (!m) return;
+  const rows = getP(m[1]);
+  const cur = rows[+m[2]];
+  if (!cur) return;
+  const o = { id: uid(), cells: {} };
+  Object.keys(cur.cells).forEach(function (id) { o.cells[id] = ''; });
+  rows.splice(+m[2] + 1, 0, o);
+  changed();
+  render();
+  const el = document.querySelector('[data-cell="' + m[1] + '.' + (+m[2] + 1) + '.cells.' + m[3] + '"]');
+  if (el) el.focus();
+}
+
 export function wireShortcuts() {
   document.addEventListener('keydown', function (e) {
     const mod = e.metaKey || e.ctrlKey;
@@ -252,6 +289,30 @@ export function wireShortcuts() {
     const ae = document.activeElement;
     const ed = ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || ''));
     const n = parseInt(k, 10);
+
+    // Shortcut sheet
+    if (k === '/') { e.preventDefault(); openShortcuts(); return; }
+
+    // Formatting shortcuts (route through the format bar's command path).
+    // Inside an editable, the browser's native Cmd+B/I/U already applies —
+    // don't double-apply; elsewhere route through fmtCommand.
+    if (e.shiftKey) {
+      if (k === 'l') { e.preventDefault(); fmtCommand('insertUnorderedList'); return; }
+      if (k === 'o') { e.preventDefault(); fmtCommand('insertOrderedList'); return; }
+      if (k === 'h') { e.preventDefault(); fmtCommand('hilite'); return; }
+      if (k === 'x') { e.preventDefault(); fmtCommand('strikeThrough'); return; }
+      if (k === 'k') { e.preventDefault(); fmtCommand('removeFormat'); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveFocusedSection(-1); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveFocusedSection(1); return; }
+      if (k === 'a') { e.preventDefault(); addRowAtFocused(); return; }
+      // unhandled shift combo (e.g. Cmd+Shift+Z redo) — fall through
+    }
+    if (!ed && (k === 'b' || k === 'i' || k === 'u')) {
+      e.preventDefault();
+      fmtCommand({ b: 'bold', i: 'italic', u: 'underline' }[k]);
+      return;
+    }
+
     if (n >= 1 && n <= TABS.length) {
       e.preventDefault();
       setTab(TABS[n - 1][0]);
