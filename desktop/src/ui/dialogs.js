@@ -12,6 +12,7 @@ import {
 } from '../io/file-ops.js';
 import { openDlg, closeDlg } from './modal.js';
 import { render } from '../views/tabs.js';
+import { openHistory } from '../views/history.js';
 import { toast } from './toast.js';
 
 /* ---------- style prefs ---------- */
@@ -129,6 +130,13 @@ export function wireDialogs() {
   $('#btnSaveJson').addEventListener('click', function () { saveWorksheetJson(); });
   $('#btnSaveAll').addEventListener('click', function () { saveAllWorksheets(); });
   $('#btnLoadJson').addEventListener('click', function () { openSavedFile(); });
+
+  // Time Machine history — desktop only (needs the SQLite history table).
+  const bh = $('#btnHistory');
+  if (bh) {
+    if (isTauri) bh.addEventListener('click', function () { openHistory(); });
+    else bh.classList.add('hide');
+  }
 
   // Folder buttons only make sense in the browser build (File System Access API);
   // the desktop app uses native save/open dialogs instead.

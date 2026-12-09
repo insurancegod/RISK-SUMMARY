@@ -236,6 +236,44 @@ async function cmdFlow() {
   }, { timeout: 3000 });
   check('SIC suggestion inserts on Tab', true);
 
+  // 9. Time Machine — structural diff engine (pure JS, testable in web mode)
+  const diffOut = await page.evaluate(async () => {
+    const m = await import('/src/core/diff.js');
+    const old = {
+      header: [{ id: 'h1', k: 'Account', v: 'Acme' }],
+      sections: [
+        { id: 's1', type: 'rich', title: 'Overview', html: '<p>Regional carrier with a private fleet.</p>' },
+        { id: 's2', type: 'losses', title: 'Loss history',
+          groups: [{ id: 'g1', name: 'CGL', rows: [{ id: 'r1', year: '24-25', html: '<p>1 claim</p>' }] }] }
+      ],
+      rerate: {
+        primary: 100000, hnoaPct: 30, hnoaBasis: 'auto',
+        factors: [{ id: 'f1', label: 'Min', value: 0.12 }],
+        ilfs: [{ id: 'i1', label: 'Min ILF', vals: { L1: 3 } }],
+        limits: [{ id: 'L1', label: '15M', actual: null }], autoClasses: []
+      }
+    };
+    const now = JSON.parse(JSON.stringify(old));
+    now.header[0].v = 'Acme Trucking Inc';
+    now.sections[0].html = '<p>Regional carrier with a private fleet of 40 tractors.</p>';
+    now.sections.push({ id: 's3', type: 'rich', title: 'Cyber exclusion review', html: '<p>New section.</p>' });
+    now.sections[1].groups[0].rows[0].html = '<p>2 claims</p>';
+    now.rerate.primary = 120000;
+    const d = m.diffWorksheets(old, now);
+    return {
+      header: d.header.length,
+      kinds: d.sections.map(s => s.kind).sort().join(','),
+      losses: d.losses.length,
+      rerate: d.rerate.map(x => x.field).join(','),
+      severity: d.severity
+    };
+  });
+  check('diff: header change detected', diffOut.header === 1, JSON.stringify(diffOut));
+  check('diff: added + content sections', diffOut.kinds === 'added,content', diffOut.kinds);
+  check('diff: loss change detected', diffOut.losses === 1);
+  check('diff: rerate primary change', diffOut.rerate.includes('Primary premium'), diffOut.rerate);
+  check('diff: severity red when losses change', diffOut.severity === 'red', diffOut.severity);
+
   await browser.close();
   console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');
   process.exit(failures ? 1 : 0);

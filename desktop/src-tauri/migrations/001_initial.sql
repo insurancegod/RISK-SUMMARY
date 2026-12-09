@@ -18,3 +18,16 @@ CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- Time Machine: dated snapshots of each worksheet. Written automatically
+-- (throttled: at most one per 15 minutes per worksheet) plus explicit
+-- checkpoints from the File dialog. Pruned to the latest 100 per worksheet.
+CREATE TABLE IF NOT EXISTS worksheet_history (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  ws_id    TEXT NOT NULL,
+  snapshot TEXT NOT NULL,                -- full worksheet JSON at that moment
+  created  INTEGER NOT NULL,             -- epoch ms
+  label    TEXT NOT NULL DEFAULT ''      -- '' = automatic, else user label
+);
+
+CREATE INDEX IF NOT EXISTS idx_hist_ws ON worksheet_history (ws_id, created DESC);

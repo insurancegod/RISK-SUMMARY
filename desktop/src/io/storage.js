@@ -86,3 +86,20 @@ export async function deleteWorksheet(id) {
     return true;
   } catch (e) { return false; }
 }
+
+/* ---------- worksheet history (Time Machine; desktop only) ---------- */
+
+export async function historyList(wsId) {
+  if (!isTauri) return [];
+  try { return await invoke('ws_history', { wsId }); } catch (e) { return []; }
+}
+
+export async function historyGet(id) {
+  if (!isTauri) return null;
+  try { return await invoke('ws_history_get', { id }); } catch (e) { return null; }
+}
+
+export async function historyCheckpoint(wsId, label) {
+  if (!isTauri) return false;
+  try { await invoke('ws_history_checkpoint', { wsId, label }); return true; } catch (e) { return false; }
+}

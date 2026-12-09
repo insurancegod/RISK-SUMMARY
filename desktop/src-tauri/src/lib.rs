@@ -16,6 +16,9 @@ pub fn run() {
             db::ws_delete,
             db::meta_get,
             db::meta_set,
+            db::ws_history,
+            db::ws_history_get,
+            db::ws_history_checkpoint,
             files::save_file_dialog,
             files::open_file_dialog
         ])
