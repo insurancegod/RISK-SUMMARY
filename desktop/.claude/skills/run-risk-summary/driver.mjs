@@ -168,6 +168,74 @@ async function cmdFlow() {
   const strip = await page.locator('.flipstrip').textContent();
   check('flip mode lists scenario prices', strip.includes('$165,200'), strip.slice(0, 60));
 
+  // 8. Book Memory — seeded corpus + STRICT scope tests
+  // Seed a second worksheet with in-scope content (SIC + exposures) directly
+  // into localStorage (web mode), then reload so the index picks it up.
+  await page.evaluate(() => {
+    const ws = {
+      v: 1, id: 'seedacct', created: Date.now(), updated: Date.now(),
+      header: [
+        { id: 'sh1', k: 'Account', v: 'Seeded Co.' },
+        { id: 'sh2', k: 'SIC code classification', v: '5411 Grocery stores' }
+      ],
+      sections: [
+        { id: 'ss1', type: 'twocol', title: 'Exposures - controls', lt: 'Exposures', rt: 'Controls',
+          left: '<ul><li>Premises slip and fall exposure from wet floors near dairy cases</li><li>Products liability from private label goods</li></ul>',
+          right: '' }
+      ],
+      rerate: {}, sheets: {}
+    };
+    localStorage.setItem('rs.v1.ws.seedacct', JSON.stringify(ws));
+    const ix = JSON.parse(localStorage.getItem('rs.v1.index') || '[]');
+    ix.unshift({ id: 'seedacct', name: 'Seeded Co.', updated: Date.now() });
+    localStorage.setItem('rs.v1.index', JSON.stringify(ix));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.tab');
+  await page.click('.tab[data-tab="summary"]');   // reload restored the rerate tab
+  await page.waitForTimeout(700);   // let the memory index build
+
+  // POSITIVE: typing into the Exposures field suggests from the seeded corpus
+  const expSel = await page.evaluate(() => {
+    const i = RS.state.sections.findIndex(s => /exposure/i.test(s.title || ''));
+    return '[data-rich="sections.' + i + '.left"]';
+  });
+  await page.click(expSel);
+  await page.type(expSel, 'premises slip and fall exposure', { delay: 12 });
+  await page.waitForSelector('#memDrop:not(.hide)', { timeout: 6000 });
+  const dropText = await page.locator('#memDrop').textContent();
+  check('book memory suggests from seeded corpus', dropText.includes('Seeded Co.'), dropText.slice(0, 70));
+
+  // NEGATIVE 1: operations overview must NEVER suggest (out of scope)
+  await page.keyboard.press('Escape');
+  const opsSel = await page.evaluate(() => {
+    const i = RS.state.sections.findIndex(s => /operations/i.test(s.title || ''));
+    return '[data-rich="sections.' + i + '.html"]';
+  });
+  await page.click(opsSel);
+  await page.type(opsSel, 'premises slip and fall exposure', { delay: 12 });
+  await page.waitForTimeout(800);
+  const opsVisible = (await page.locator('#memDrop').count()) > 0 && await page.locator('#memDrop').isVisible();
+  check('SCOPE: no suggestions in operations overview', !opsVisible);
+
+  // NEGATIVE 2: account name field must NEVER suggest (out of scope)
+  await page.click('[data-txt="header.0.v"]');
+  await page.type('[data-txt="header.0.v"]', 'grocery stores', { delay: 12 });
+  await page.waitForTimeout(800);
+  const acctVisible = (await page.locator('#memDrop').count()) > 0 && await page.locator('#memDrop').isVisible();
+  check('SCOPE: no suggestions in account field', !acctVisible);
+
+  // POSITIVE 2: SIC field suggests past values; Tab inserts (replaces)
+  await page.click('[data-txt="header.6.v"]');
+  await page.type('[data-txt="header.6.v"]', '5411 Gro', { delay: 12 });
+  await page.waitForSelector('#memDrop:not(.hide)', { timeout: 6000 });
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-txt="header.6.v"]');
+    return el && el.innerText.trim() === '5411 Grocery stores';
+  }, { timeout: 3000 });
+  check('SIC suggestion inserts on Tab', true);
+
   await browser.close();
   console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');
   process.exit(failures ? 1 : 0);

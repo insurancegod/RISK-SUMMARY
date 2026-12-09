@@ -15,6 +15,8 @@ import { wireActionClicks } from './actions.js';
 import { wireFormatBar } from './ui/formatbar.js';
 import { wireModals, openDlg, closeDlg } from './ui/modal.js';
 import { wireDialogs, applyPrefs } from './ui/dialogs.js';
+import { rebuildIndex, setGetters } from './core/memory.js';
+import { IN_SCOPE } from './core/memory.js';
 import { toast } from './ui/toast.js';
 import { loadWorksheetMigrated, fileBase } from './io/file-ops.js';
 import { wirePdfDialog } from './pdf/dialog.js';
@@ -48,6 +50,13 @@ async function boot() {
   wireModals();
   wireDialogs();
   wirePdfDialog();
+
+  // Book Memory: context getters + initial corpus build (fire-and-forget).
+  setGetters(function () {
+    const sic = (state.S.header || []).filter(function (h) { return IN_SCOPE.header(h.k); })[0];
+    return { currentSic: sic ? sic.v : '', wsId: state.S.id };
+  });
+  rebuildIndex();
 
   // Flush pending saves when the window goes away.
   window.addEventListener('pagehide', function () { saveNow(); });

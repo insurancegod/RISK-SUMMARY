@@ -162,3 +162,9 @@ a.btn{text-decoration:none;display:inline-block;max-width:100%;overflow:hidden;t
 .flipstrip .fs:hover{border-color:#c9a6ac}
 .flipstrip .fn{font-size:.72em;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .flipstrip .fp{font-weight:700;color:var(--sel-ink);font-variant-numeric:tabular-nums}
+#memDrop{position:absolute;z-index:60;max-width:540px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:4px}
+#memDrop .mi{padding:6px 8px;border-radius:6px;cursor:pointer}
+#memDrop .mi:hover{background:#f6eef0}
+#memDrop .mt{font-size:.9em}
+#memDrop .ms{font-size:.75em;color:var(--muted);margin-top:2px}
+#memDrop .mh{font-size:.72em;color:var(--muted);padding:4px 8px;border-top:1px solid var(--line);margin-top:4px}

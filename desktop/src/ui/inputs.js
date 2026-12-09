@@ -8,7 +8,19 @@ import { sanitize } from '../core/sanitize.js';
 import { doUndo, doRedo } from '../core/undo.js';
 import { setTab, TABS, render } from '../views/tabs.js';
 import { recalc, renderRerate } from '../views/rerate.js';
+import * as memory from '../core/memory.js';
 import { toast } from './toast.js';
+
+// Route in-scope edits to Book Memory. Out-of-scope fields hide any
+// open dropdown and never trigger suggestions (the binding scope rule).
+function memoryFor(path, text, el) {
+  const parts = path.split('.');
+  if (parts[0] === 'header' && state.S.header[+parts[1]]) {
+    memory.handleFieldInput('header', state.S.header[+parts[1]], text, el);
+  } else if (parts[0] === 'sections' && state.S.sections[+parts[1]]) {
+    memory.handleFieldInput('section', state.S.sections[+parts[1]], text, el);
+  }
+}
 
 function setP(path, v) {
   const ks = path.split('.');
@@ -21,11 +33,11 @@ function getP(path) { return path.split('.').reduce(function (o, k) { return o =
 export function wireInputEvents() {
   document.addEventListener('input', function (e) {
     const t = e.target, d = t.dataset;
-    if (d.rich) { setP(d.rich, t.innerHTML); changed(); return; }
+    if (d.rich) { setP(d.rich, t.innerHTML); changed(); memoryFor(d.rich, t.innerText, t); return; }
     if (d.txt) {
       setP(d.txt, t.innerText.replace(/\n$/, ''));
       changed();
-      if (/^header/.test(d.txt)) updateBrand();
+      if (/^header/.test(d.txt)) { updateBrand(); memoryFor(d.txt, t.innerText, t); }
       return;
     }
     if (d.cell) { setP(d.cell, t.innerText.replace(/\n$/, '')); changed(); return; }
@@ -138,6 +150,16 @@ export function wireInputEvents() {
       const idx = fields.indexOf(t);
       const nf = fields[idx + 1];
       if (nf) { nf.focus(); selectAll(nf); }
+    }
+  });
+
+  // Book Memory keyboard: Tab inserts the top suggestion, Esc dismisses.
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && memory.hasSuggestions()) {
+      const t = e.target;
+      if (t && (t.dataset.txt || t.dataset.rich)) { e.preventDefault(); memory.acceptTop(); }
+    } else if (e.key === 'Escape' && memory.hasSuggestions()) {
+      memory.hideSuggestions();
     }
   });
 }
