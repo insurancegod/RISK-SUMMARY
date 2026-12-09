@@ -1,4 +1,5 @@
 mod db;
+mod vault;
 mod files;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -19,6 +20,13 @@ pub fn run() {
             db::ws_history,
             db::ws_history_get,
             db::ws_history_checkpoint,
+            vault::attachment_add,
+            vault::attachment_list,
+            vault::attachment_get,
+            vault::attachment_delete,
+            vault::attachment_index,
+            vault::vault_search,
+            vault::vault_delete_ws,
             files::save_file_dialog,
             files::open_file_dialog
         ])

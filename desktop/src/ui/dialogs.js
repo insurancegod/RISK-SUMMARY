@@ -87,6 +87,8 @@ export function wireDialogs() {
     }
     if (d) {
       if (!confirm('Delete this worksheet?')) return;
+      const { purgeVault } = await import('../core/vault.js');
+      await purgeVault(d);
       await deleteWorksheet(d);
       if (d === state.S.id) {
         const ix = await listWorksheets();

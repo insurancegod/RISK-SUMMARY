@@ -17,6 +17,7 @@ import { wireModals, openDlg, closeDlg } from './ui/modal.js';
 import { wireDialogs, applyPrefs } from './ui/dialogs.js';
 import { rebuildIndex, setGetters } from './core/memory.js';
 import { IN_SCOPE } from './core/memory.js';
+import { wireVault } from './core/vault.js';
 import { toast } from './ui/toast.js';
 import { loadWorksheetMigrated, fileBase } from './io/file-ops.js';
 import { wirePdfDialog } from './pdf/dialog.js';
@@ -50,6 +51,7 @@ async function boot() {
   wireModals();
   wireDialogs();
   wirePdfDialog();
+  wireVault();
 
   // Book Memory: context getters + initial corpus build (fire-and-forget).
   setGetters(function () {

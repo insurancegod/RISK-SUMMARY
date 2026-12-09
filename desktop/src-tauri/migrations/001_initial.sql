@@ -31,3 +31,25 @@ CREATE TABLE IF NOT EXISTS worksheet_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_hist_ws ON worksheet_history (ws_id, created DESC);
+
+-- Loss Run Vault: PDF attachments per worksheet + extracted page text.
+-- Files live in <app_data>/attachments/<ws_id>/<att_id>.<ext>; the text
+-- table powers vault search (LIKE over page text; corpus is small).
+CREATE TABLE IF NOT EXISTS attachments (
+  ws_id      TEXT NOT NULL,
+  att_id     TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  size       INTEGER NOT NULL DEFAULT 0,
+  added      INTEGER NOT NULL DEFAULT 0,
+  searchable INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_att_ws ON attachments (ws_id);
+
+CREATE TABLE IF NOT EXISTS attachment_text (
+  att_id  TEXT NOT NULL,
+  page_no INTEGER NOT NULL,
+  text    TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_atttext ON attachment_text (att_id);

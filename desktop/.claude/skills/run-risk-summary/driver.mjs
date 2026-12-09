@@ -274,6 +274,10 @@ async function cmdFlow() {
   check('diff: rerate primary change', diffOut.rerate.includes('Primary premium'), diffOut.rerate);
   check('diff: severity red when losses change', diffOut.severity === 'red', diffOut.severity);
 
+  // 10. Vault — desktop-only (SQLite + filesystem); button hidden in browser mode
+  const vaultHidden = !(await page.locator('#btnVault').isVisible());
+  check('vault button hidden in browser mode', vaultHidden);
+
   await browser.close();
   console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');
   process.exit(failures ? 1 : 0);

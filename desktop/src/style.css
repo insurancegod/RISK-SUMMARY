@@ -180,3 +180,5 @@ a.btn{text-decoration:none;display:inline-block;max-width:100%;overflow:hidden;t
 .sev-red{background:#fde8e8;color:#a3122a}
 .sev-yellow{background:#fff3d6;color:#8a5a00}
 .sev-green{background:#dff1e1;color:#0f4d22}
+#vvWrap{background:#eee;border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center}
+#vvCanvas{max-width:100%;height:auto;box-shadow:0 2px 8px rgba(0,0,0,.2)}
