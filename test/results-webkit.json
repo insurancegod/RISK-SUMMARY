@@ -1,0 +1,11 @@
+{
+ "sel": "$80,000",
+ "sel_ilf35": "$70,000",
+ "limits": 2,
+ "factors": 4,
+ "rich": "<ul><li><b style=\"font-family: var(--font);\">Retail chain with fleet.</b><br></li></ul>",
+ "note": "5 pages ready. On iPhone, tap Share or save to Files, or Open and then the share button.",
+ "share_btn": 0,
+ "dl": "risk-summary-sample-retail-co-test-data.pdf",
+ "errors": []
+}

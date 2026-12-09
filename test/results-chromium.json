@@ -1,0 +1,54 @@
+{
+ "sel_100k": "$80,000",
+ "formula": "Primary $100,000 x 0.20 = $20,000 + auto load $0 = $20,000 x ILF 4.00 = $80,000",
+ "sel_auto": "$85,200",
+ "sel_hnoa_primary": "$204,000",
+ "sel_hnoa40": "$85,600",
+ "sel_f22": "$88,000",
+ "maxilf": [
+  "Max ILF",
+  null
+ ],
+ "sel_5M": "$46,000",
+ "sel_vs_actual": "$80,000 (+14.3% vs actual)",
+ "after_reload": "$80,000 (+14.3% vs actual)",
+ "factors_after_reload": [
+  "Min:0.12",
+  "Max:0.25",
+  "Selected 1st mil:0.2",
+  "Factor 4:0.3"
+ ],
+ "after_reset": [
+  [
+   0.12,
+   0.25,
+   0.2
+  ],
+  1,
+  [
+   "Min ILF",
+   "Target ILF",
+   "Max ILF",
+   "Selected ILF"
+  ]
+ ],
+ "sel_after_reset": "$80,000",
+ "rich_bold": "<b>Bold test&nbsp;</b>",
+ "rich_list": "<ul><li><b>Bold test&nbsp;</b></li></ul>",
+ "rich_size": "<ul><li><b><font size=\"5\">Bold test&nbsp;</font></b></li></ul>",
+ "sections_add": [
+  9,
+  10
+ ],
+ "auto_apply": [
+  "Light:2",
+  "Medium:null",
+  "Heavy:null",
+  "X-Heavy:null"
+ ],
+ "json": "risk-summary-sample-retail-co-test-data.json",
+ "pdf_note": "5 pages ready. On iPhone, tap Share or save to Files, or Open and then the share button.",
+ "pdf": "risk-summary-sample-retail-co-test-data.pdf",
+ "iphone_pdf_note": "5 pages ready. On iPhone, tap Share or save to Files, or Open and then the share button.",
+ "errors": []
+}

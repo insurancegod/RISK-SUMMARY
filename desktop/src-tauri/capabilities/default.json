@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capability for the main window. Custom app commands (ws_*, meta_*, file dialogs) do not require ACL entries; core:default covers webview basics.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

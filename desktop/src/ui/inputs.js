@@ -1,0 +1,162 @@
+// Global input handling: every edit funnels through here into state +
+// debounced save. Also keyboard shortcuts, Enter-to-move-down navigation,
+// Excel/CSV paste into tables, and rich-text paste sanitizing.
+
+import { state, changed, saveNow, updateBrand } from '../core/state.js';
+import { $, num, fmtMoneyInput, uid, selectAll } from '../core/utils.js';
+import { sanitize } from '../core/sanitize.js';
+import { doUndo, doRedo } from '../core/undo.js';
+import { setTab, TABS, render } from '../views/tabs.js';
+import { recalc, renderRerate } from '../views/rerate.js';
+import { toast } from './toast.js';
+
+function setP(path, v) {
+  const ks = path.split('.'), o = state.S;
+  for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+  o[ks[ks.length - 1]] = v;
+}
+function getP(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, state.S); }
+
+export function wireInputEvents() {
+  document.addEventListener('input', function (e) {
+    const t = e.target, d = t.dataset;
+    if (d.rich) { setP(d.rich, t.innerHTML); changed(); return; }
+    if (d.txt) {
+      setP(d.txt, t.innerText.replace(/\n$/, ''));
+      changed();
+      if (/^header/.test(d.txt)) updateBrand();
+      return;
+    }
+    if (d.cell) { setP(d.cell, t.innerText.replace(/\n$/, '')); changed(); return; }
+    if (d.num) { setP(d.num, num(t.value)); changed(); recalc(); return; }
+    if (d.val && t.tagName !== 'SELECT') { setP(d.val, t.value); changed(); recalc(); return; }
+  });
+
+  document.addEventListener('change', function (e) {
+    const t = e.target, d = t.dataset;
+    if (d.sel) { state.S.rerate[d.sel] = t.value; changed(); renderRerate(); return; }
+    if (d.val && t.tagName === 'SELECT') { setP(d.val, t.value); changed(); recalc(); return; }
+  });
+
+  document.addEventListener('focusout', function (e) {
+    const t = e.target;
+    if (t.dataset && t.dataset.money) { const v = num(t.value); t.value = fmtMoneyInput(v); }
+  });
+
+  /* ---------- paste ---------- */
+
+  function pasteIntoTable(cell, text) {
+    const m = /^(.*\.rows)\.(\d+)\.cells\.(.*)$/.exec(cell.dataset.cell);
+    if (!m) return;
+    const rows = getP(m[1]);
+    const startRow = +m[2], colId = m[3];
+    const grid = text.replace(/^\n|\n$/g, '').split('\n').map(function (line) { return line.split('\t'); });
+    const curRow = rows[startRow];
+    if (!curRow) return;
+    const colIds = Object.keys(curRow.cells);
+    const ci = colIds.indexOf(colId);
+    if (ci < 0) return;
+    grid.forEach(function (line, dr) {
+      line.forEach(function (val, dc) {
+        let r = rows[startRow + dr];
+        if (!r) {
+          const o = { id: uid(), cells: {} };
+          colIds.forEach(function (id) { o.cells[id] = ''; });
+          rows.push(o);
+          r = rows[rows.length - 1];
+        }
+        const id = colIds[ci + dc];
+        if (id != null) r.cells[id] = val;
+      });
+    });
+    changed();
+    render();
+    const endRow = startRow + grid.length - 1;
+    const endCol = Math.min(ci + (grid[0] ? grid[0].length : 1) - 1, colIds.length - 1);
+    const lastId = colIds[endCol];
+    const el = document.querySelector('[data-cell="' + m[1] + '.' + endRow + '.cells.' + lastId + '"]');
+    if (el) el.focus();
+  }
+
+  document.addEventListener('paste', function (e) {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const t = e.target;
+    if (t && t.dataset && t.dataset.cell != null) {
+      const tx = cd.getData('text/plain');
+      if (tx && (tx.indexOf('\t') >= 0 || tx.indexOf('\n') >= 0)) {
+        e.preventDefault();
+        pasteIntoTable(t, tx);
+        return;
+      }
+    }
+    const rt = t.closest && t.closest('[data-rich]');
+    if (!rt) return;
+    const h = cd.getData('text/html'), txt = cd.getData('text/plain');
+    e.preventDefault();
+    if (h) { document.execCommand('insertHTML', false, sanitize(h)); }
+    else { document.execCommand('insertText', false, txt); }
+  });
+
+  /* ---------- Enter moves down ---------- */
+
+  function addRowAndFocus(cellPath) {
+    const m = /^(.*\.rows)\.(\d+)\.cells\.(.*)$/.exec(cellPath);
+    if (!m) return false;
+    const rows = getP(m[1]);
+    if (!rows || !rows.length) return false;
+    const colIds = Object.keys(rows[0].cells);
+    const o = { id: uid(), cells: {} };
+    colIds.forEach(function (id) { o.cells[id] = ''; });
+    rows.push(o);
+    changed();
+    render();
+    const newIdx = rows.length - 1;
+    const newPath = m[1] + '.' + newIdx + '.cells.' + m[3];
+    const el = document.querySelector('[data-cell="' + newPath + '"]');
+    if (el) { el.focus(); selectAll(el); }
+    return true;
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    const t = e.target;
+    if (t && t.dataset && t.dataset.cell != null) {
+      e.preventDefault();
+      const tr = t.parentNode;
+      const rows = Array.prototype.slice.call(tr.parentNode.children);
+      const ri = rows.indexOf(tr);
+      const ci = Array.prototype.slice.call(tr.children).indexOf(t);
+      const next = rows[ri + 1] && rows[ri + 1].children[ci];
+      if (next && next.dataset.cell != null) { next.focus(); selectAll(next); }
+      else addRowAndFocus(t.dataset.cell);
+    } else if (t && t.dataset && t.dataset.txt && t.closest('.kv')) {
+      e.preventDefault();
+      const kv = t.closest('.kv');
+      const fields = Array.prototype.slice.call(kv.querySelectorAll('[data-txt]'));
+      const idx = fields.indexOf(t);
+      const nf = fields[idx + 1];
+      if (nf) { nf.focus(); selectAll(nf); }
+    }
+  });
+}
+
+export function wireShortcuts() {
+  document.addEventListener('keydown', function (e) {
+    const mod = e.metaKey || e.ctrlKey;
+    if (!mod) return;
+    const k = (e.key || '').toLowerCase();
+    const ae = document.activeElement;
+    const ed = ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName || ''));
+    const n = parseInt(k, 10);
+    if (n >= 1 && n <= TABS.length) {
+      e.preventDefault();
+      setTab(TABS[n - 1][0]);
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (k === 'z' && !e.shiftKey && !ed) { e.preventDefault(); doUndo(); }
+    else if ((k === 'z' && e.shiftKey || k === 'y') && !ed) { e.preventDefault(); doRedo(); }
+    else if (k === 's') { e.preventDefault(); saveNow().then(function () { toast('Saved'); }); }
+  });
+}

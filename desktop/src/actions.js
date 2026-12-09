@@ -1,0 +1,138 @@
+// Structural edit actions driven by [data-act] buttons: sections, rows,
+// columns, factors, ILFs, limits, reset/defaults, auto-count apply.
+
+import { state, changed, toggleCollapsed } from './core/state.js';
+import { $$, clone, uid, pad2, selectAll } from './core/utils.js';
+import { FACTORY_RERATE, table, yrs } from './core/defaults.js';
+import { snapshot, popSnapshot } from './core/undo.js';
+import { render } from './views/tabs.js';
+import { toast } from './ui/toast.js';
+import { setMeta } from './io/storage.js';
+
+// path helper (operates on the current worksheet)
+function getP(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, state.S); }
+
+export function wireActionClicks() {
+  document.addEventListener('click', function (e) {
+    // collapse toggle on any card chevron
+    var cc = e.target.closest('[data-collapse]');
+    if (cc) {
+      toggleCollapsed(cc.dataset.collapse);
+      var card = cc.closest('.card');
+      if (card) card.classList.toggle('collapsed');
+      return;
+    }
+
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var a = b.dataset.act, i = +b.dataset.i, p = b.dataset.path;
+    const S = state.S, r = S.rerate;
+
+    const acts = {
+      secUp: function () { if (i > 0) { var s = S.sections.splice(i, 1)[0]; S.sections.splice(i - 1, 0, s); } },
+      secDown: function () { if (i < S.sections.length - 1) { var s = S.sections.splice(i, 1)[0]; S.sections.splice(i + 1, 0, s); } },
+      secDel: function () { if (!confirm('Remove the section "' + S.sections[i].title + '"?')) return false; S.sections.splice(i, 1); },
+      secDup: function () {
+        var s = S.sections[i];
+        if (!s) return false;
+        var c = clone(s);
+        c.id = uid();
+        c.title = (s.title || 'Section') + ' (copy)';
+        if (c.groups) c.groups.forEach(function (g) { g.id = uid(); g.rows.forEach(function (rr) { rr.id = uid(); }); });
+        if (c.rows) c.rows.forEach(function (rr) { rr.id = uid(); });
+        if (c.cols) c.cols.forEach(function (cc2) { cc2.id = uid(); });
+        S.sections.splice(i + 1, 0, c);
+      },
+      secAdd: function () {
+        var t = b.dataset.type, s = { id: uid(), type: t, title: 'New section' };
+        if (t === 'rich') s.html = '';
+        if (t === 'twocol') { s.lt = 'Left'; s.rt = 'Right'; s.left = ''; s.right = ''; }
+        if (t === 'kv') s.rows = [{ id: uid(), k: 'Field', v: '' }];
+        if (t === 'table') s.table = table(['Column 1', 'Column 2', 'Column 3'], [['', '', '']]);
+        S.sections.push(s);
+        setTimeout(function () {
+          var c = $$('.card');
+          c = c[c.length - 1];
+          if (c) {
+            c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            var tt = c.querySelector('.title');
+            if (tt) { tt.focus(); selectAll(tt); }
+          }
+        }, 30);
+      },
+      kvAdd: function () { getP(p).push({ id: uid(), k: 'Field', v: '' }); },
+      kvDel: function () { getP(p).splice(i, 1); },
+      yrAdd: function () {
+        var g = getP(p), last = g.rows[g.rows.length - 1], y = '';
+        if (last) { var m = /^(\d{2})-(\d{2})$/.exec(last.year.trim()); if (m) y = pad2(+m[1] + 1) + '-' + pad2(+m[2] + 1); }
+        g.rows.push({ id: uid(), year: y, html: '' });
+      },
+      yrDel: function () { getP(p).rows.splice(i, 1); },
+      grpAdd: function () { var s = getP(p); s.groups.push({ id: uid(), name: 'AUTO', rows: yrs() }); },
+      grpDel: function () { var s = getP(p); if (!confirm('Remove ' + s.groups[i].name + ' loss years?')) return false; s.groups.splice(i, 1); },
+      rowAdd: function () { var t = getP(p), o = { id: uid(), cells: {} }; t.cols.forEach(function (c) { o.cells[c.id] = ''; }); t.rows.push(o); },
+      rowDel: function () { getP(p).rows.splice(i, 1); },
+      colAdd: function () { var t = getP(p); t.cols.push({ id: uid(), label: 'New column' }); },
+      colDel: function () { var t = getP(p); if (t.cols.length < 2) return false; if (!confirm('Remove column "' + t.cols[i].label + '"?')) return false; t.cols.splice(i, 1); },
+      facAdd: function () { r.factors.push({ id: uid(), label: 'Factor ' + (r.factors.length + 1), value: null }); },
+      facDel: function () { if (r.factors.length < 2) return false; var f = r.factors.splice(i, 1)[0]; if (r.selFactor === f.id) r.selFactor = r.factors[r.factors.length - 1].id; },
+      acAdd: function () { r.autoClasses.push({ id: uid(), label: 'Class', count: null, rate: null }); },
+      acDel: function () { r.autoClasses.splice(i, 1); },
+      ilfAdd: function () { var o = { id: uid(), label: 'ILF ' + (r.ilfs.length + 1), vals: {} }; r.limits.forEach(function (l) { o.vals[l.id] = null; }); r.ilfs.push(o); },
+      ilfDel: function () { if (r.ilfs.length < 2) return false; var x = r.ilfs.splice(i, 1)[0]; if (r.selIlf === x.id) r.selIlf = r.ilfs[r.ilfs.length - 1].id; },
+      limAdd: function () { var l = { id: uid(), label: 'New limit', actual: null }; r.limits.push(l); r.ilfs.forEach(function (il) { il.vals[l.id] = null; }); },
+      limDel: function () {
+        if (r.limits.length < 2) return false;
+        var l = r.limits[i];
+        if (!confirm('Remove the ' + l.label + ' column?')) return false;
+        r.limits.splice(i, 1);
+        r.ilfs.forEach(function (il) { delete il.vals[l.id]; });
+        if (r.selLimit === l.id) r.selLimit = r.limits[0].id;
+      },
+      rrReset: function () {
+        var md = state.myDefaults;
+        var useMine = md && confirm('Reset to your saved defaults? Choose Cancel for the original template factors.');
+        var d = clone(useMine ? md : FACTORY_RERATE());
+        if (!useMine && !confirm('Reset factors, ILFs, limits, HNOA and auto rates to the original template values? Primary premium and auto counts stay.')) return false;
+        d.primary = r.primary; d.primaryLabel = r.primaryLabel;
+        d.autoClasses.forEach(function (a) {
+          var m = r.autoClasses.filter(function (x) { return x.label.toLowerCase() === a.label.toLowerCase(); })[0];
+          if (m) a.count = m.count;
+        });
+        S.rerate = d;
+        toast('Rating setup reset');
+      },
+      rrSaveDefaults: function () {
+        var d = clone(r);
+        d.primary = null;
+        d.limits.forEach(function (l) { l.actual = null; });
+        d.autoClasses.forEach(function (a) { a.count = null; });
+        state.myDefaults = d;
+        setMeta('mydefaults', JSON.stringify(d));
+        toast('Saved. New worksheets start with this setup.');
+        return false;
+      },
+      autoApply: function () {
+        var t = S.sheets.auto, cc = t.cols.filter(function (c) { return /class/i.test(c.label); })[0];
+        if (!cc) { alert('Add a column named Class first.'); return false; }
+        var counts = {};
+        t.rows.forEach(function (rw) {
+          var k = (rw.cells[cc.id] || '').trim();
+          if (k) { counts[k.toLowerCase()] = counts[k.toLowerCase()] || { n: 0, label: k }; counts[k.toLowerCase()].n++; }
+        });
+        r.autoClasses.forEach(function (a) { var c = counts[a.label.toLowerCase()]; a.count = c ? c.n : null; if (c) c.used = 1; });
+        Object.keys(counts).forEach(function (k) { if (!counts[k].used) r.autoClasses.push({ id: uid(), label: counts[k].label, count: counts[k].n, rate: null }); });
+        toast('Counts applied to Re-rate');
+        changed();
+        return false;
+      }
+    };
+
+    if (!acts[a]) return;
+    var pushed = snapshot();
+    var res = acts[a]();
+    if (res === false) { if (pushed) popSnapshot(); return; }
+    changed();
+    render();
+  });
+}

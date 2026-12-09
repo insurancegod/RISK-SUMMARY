@@ -1,0 +1,579 @@
+{
+ "v": 1,
+ "id": "f1w9ix7",
+ "created": 1795480602937,
+ "updated": 1795480605281,
+ "header": [
+  {
+   "id": "oe45ec2",
+   "k": "Account",
+   "v": "Sample Retail Co. (test data)"
+  },
+  {
+   "id": "aaf8mjf",
+   "k": "Reference #",
+   "v": "REF-000000"
+  },
+  {
+   "id": "0a93njz",
+   "k": "Agency",
+   "v": "Sample Agency"
+  },
+  {
+   "id": "vscg60m",
+   "k": "Policy period",
+   "v": "01/01/2027 to 01/01/2028"
+  },
+  {
+   "id": "9si03f2",
+   "k": "Producer",
+   "v": "Sample Producer"
+  },
+  {
+   "id": "lqbz6y1",
+   "k": "Layer",
+   "v": "15M lead"
+  },
+  {
+   "id": "fijwcns",
+   "k": "SIC code classification",
+   "v": "5411 Grocery stores"
+  },
+  {
+   "id": "n41wvvg",
+   "k": "Underwriter",
+   "v": "W. Graham"
+  }
+ ],
+ "sections": [
+  {
+   "id": "ph6hugd",
+   "type": "rich",
+   "title": "Operations / risk overview",
+   "html": "<h2>Overview</h2><p>Paragraph 1. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 2. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 3. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 4. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 5. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 6. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 7. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 8. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 9. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 10. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 11. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 12. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p><p>Paragraph 13. The insured operates a regional chain of retail stores with distribution centers and a private fleet. Premises exposures include slip and fall, product liability from private label goods, and security incidents. <b>Key point:</b> controls are documented and audited quarterly.</p>"
+  },
+  {
+   "id": "b5tzewh",
+   "type": "losses",
+   "title": "Loss history",
+   "groups": [
+    {
+     "id": "7gj252d",
+     "name": "CGL",
+     "rows": [
+      {
+       "id": "47xu6sa",
+       "year": "20-21",
+       "html": ""
+      },
+      {
+       "id": "0y91cwd",
+       "year": "21-22",
+       "html": ""
+      },
+      {
+       "id": "dkpwhze",
+       "year": "22-23",
+       "html": "<p>2 claims, $45,000 incurred. <b>Closed.</b></p>"
+      },
+      {
+       "id": "n3nzq70",
+       "year": "23-24",
+       "html": ""
+      },
+      {
+       "id": "wfmee4q",
+       "year": "24-25",
+       "html": ""
+      },
+      {
+       "id": "qd8lehx",
+       "year": "25-26",
+       "html": ""
+      }
+     ]
+    },
+    {
+     "id": "23t3icm",
+     "name": "UMB",
+     "rows": [
+      {
+       "id": "06vl42h",
+       "year": "20-21",
+       "html": ""
+      },
+      {
+       "id": "h11x59c",
+       "year": "21-22",
+       "html": ""
+      },
+      {
+       "id": "8il43vz",
+       "year": "22-23",
+       "html": ""
+      },
+      {
+       "id": "nctb3ks",
+       "year": "23-24",
+       "html": ""
+      },
+      {
+       "id": "6k5sx4k",
+       "year": "24-25",
+       "html": ""
+      },
+      {
+       "id": "ra5b4lv",
+       "year": "25-26",
+       "html": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "zq8cmgi",
+   "type": "rich",
+   "title": "Strategies applicable",
+   "html": "<ul><li>Strategy item 1: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li><li>Strategy item 2: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li><li>Strategy item 3: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li><li>Strategy item 4: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li><li>Strategy item 5: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li><li>Strategy item 6: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li><li>Strategy item 7: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li><li>Strategy item 8: <i>maintain attachment</i> and <u>review ILF</u> against guide.</li></ul>"
+  },
+  {
+   "id": "u55gbag",
+   "type": "rich",
+   "title": "Strategy adherence | Guideline - risk specific",
+   "html": ""
+  },
+  {
+   "id": "d7b7p42",
+   "type": "rich",
+   "title": "Underlying structure",
+   "html": "<ol><li>Primary GL 1M/2M/2M/1M</li><li>Auto 1M CSL</li><li>EL 1M/1M/1M</li></ol>"
+  },
+  {
+   "id": "vntiix5",
+   "type": "rich",
+   "title": "Underlying forms",
+   "html": ""
+  },
+  {
+   "id": "5mku88v",
+   "type": "twocol",
+   "title": "Exposures - controls",
+   "lt": "Exposures",
+   "rt": "Controls",
+   "left": "<ul><li>Premises</li><li>Products</li></ul>",
+   "right": "<ul><li>Safety program</li><li>Contractual transfer</li></ul>"
+  },
+  {
+   "id": "ddkplq9",
+   "type": "kv",
+   "title": "Pricing - six box",
+   "rows": [
+    {
+     "id": "nl4awdb",
+     "k": "Six box category",
+     "v": "Retail category"
+    },
+    {
+     "id": "4705n7a",
+     "k": "Sales band",
+     "v": "Under 75M gross sales"
+    },
+    {
+     "id": "51vnxek",
+     "k": "First mil factor range",
+     "v": ".30 to .40"
+    },
+    {
+     "id": "ldnkfji",
+     "k": "ILFs for first 5M excess",
+     "v": "1.95 to 3.10"
+    },
+    {
+     "id": "aizqjob",
+     "k": "Target ILF",
+     "v": "2.30"
+    },
+    {
+     "id": "qnqbq2b",
+     "k": "Lead 5M technical price",
+     "v": "$10,025 to $21,249"
+    }
+   ]
+  },
+  {
+   "id": "4i1qj80",
+   "type": "rich",
+   "title": "Pricing notes",
+   "html": ""
+  },
+  {
+   "id": "rdq26f7",
+   "type": "rich",
+   "title": "New section",
+   "html": ""
+  }
+ ],
+ "rerate": {
+  "primary": 100000,
+  "primaryLabel": "1/2/2/1 primary CGL premium",
+  "factors": [
+   {
+    "id": "p3rbaz5",
+    "label": "Min",
+    "value": 0.12
+   },
+   {
+    "id": "09plseo",
+    "label": "Max",
+    "value": 0.25
+   },
+   {
+    "id": "2y36pjy",
+    "label": "Selected 1st mil",
+    "value": 0.2
+   }
+  ],
+  "selFactor": "2y36pjy",
+  "hnoaPct": 30,
+  "hnoaBasis": "auto",
+  "autoClasses": [
+   {
+    "id": "njjvbnz",
+    "label": "Light",
+    "count": null,
+    "rate": null,
+    "_prem": 0
+   },
+   {
+    "id": "lph37x8",
+    "label": "Medium",
+    "count": null,
+    "rate": null,
+    "_prem": 0
+   },
+   {
+    "id": "kfts5xz",
+    "label": "Heavy",
+    "count": null,
+    "rate": null,
+    "_prem": 0
+   },
+   {
+    "id": "98dmmh3",
+    "label": "X-Heavy",
+    "count": null,
+    "rate": null,
+    "_prem": 0
+   }
+  ],
+  "limits": [
+   {
+    "id": "1kueagy",
+    "label": "15M",
+    "actual": null
+   }
+  ],
+  "selLimit": "1kueagy",
+  "ilfs": [
+   {
+    "id": "rz9f68e",
+    "label": "Min ILF",
+    "vals": {
+     "1kueagy": 3.15
+    }
+   },
+   {
+    "id": "qdo2k4w",
+    "label": "Target ILF",
+    "vals": {
+     "1kueagy": 4.5
+    }
+   },
+   {
+    "id": "vdx85pc",
+    "label": "Max ILF",
+    "vals": {
+     "1kueagy": null
+    }
+   },
+   {
+    "id": "4rh6vhq",
+    "label": "Selected ILF",
+    "vals": {
+     "1kueagy": 4
+    }
+   }
+  ],
+  "selIlf": "4rh6vhq"
+ },
+ "sheets": {
+  "pricing": {
+   "cols": [
+    {
+     "id": "lh9m46y",
+     "label": "Layer"
+    },
+    {
+     "id": "u3jgqcj",
+     "label": "Limit"
+    },
+    {
+     "id": "s6jcggh",
+     "label": "Excess of"
+    },
+    {
+     "id": "eazq3ip",
+     "label": "Carrier"
+    },
+    {
+     "id": "9dbhzzf",
+     "label": "Premium"
+    },
+    {
+     "id": "9scx86d",
+     "label": "Notes"
+    }
+   ],
+   "rows": [
+    {
+     "id": "uzdgfme",
+     "cells": {
+      "lh9m46y": "Lead",
+      "u3jgqcj": "",
+      "s6jcggh": "",
+      "eazq3ip": "",
+      "9dbhzzf": "",
+      "9scx86d": ""
+     }
+    },
+    {
+     "id": "gsrzruf",
+     "cells": {
+      "lh9m46y": "",
+      "u3jgqcj": "",
+      "s6jcggh": "",
+      "eazq3ip": "",
+      "9dbhzzf": "",
+      "9scx86d": ""
+     }
+    }
+   ]
+  },
+  "schedule": {
+   "cols": [
+    {
+     "id": "bd7fy6w",
+     "label": "Coverage"
+    },
+    {
+     "id": "31qaoiy",
+     "label": "Carrier"
+    },
+    {
+     "id": "ptr57us",
+     "label": "Policy period"
+    },
+    {
+     "id": "pg7ei5v",
+     "label": "Limits"
+    },
+    {
+     "id": "lujf4uh",
+     "label": "Premium"
+    },
+    {
+     "id": "btwe9cc",
+     "label": "Notes"
+    }
+   ],
+   "rows": [
+    {
+     "id": "jwki8n6",
+     "cells": {
+      "bd7fy6w": "General liability",
+      "31qaoiy": "",
+      "ptr57us": "",
+      "pg7ei5v": "",
+      "lujf4uh": "",
+      "btwe9cc": ""
+     }
+    },
+    {
+     "id": "svdp2mi",
+     "cells": {
+      "bd7fy6w": "Auto liability",
+      "31qaoiy": "",
+      "ptr57us": "",
+      "pg7ei5v": "",
+      "lujf4uh": "",
+      "btwe9cc": ""
+     }
+    },
+    {
+     "id": "bmj1h6l",
+     "cells": {
+      "bd7fy6w": "Employers liability",
+      "31qaoiy": "",
+      "ptr57us": "",
+      "pg7ei5v": "",
+      "lujf4uh": "",
+      "btwe9cc": ""
+     }
+    }
+   ]
+  },
+  "auto": {
+   "cols": [
+    {
+     "id": "40g48l3",
+     "label": "Unit"
+    },
+    {
+     "id": "anqmezm",
+     "label": "Year"
+    },
+    {
+     "id": "ncqqutu",
+     "label": "Make / model"
+    },
+    {
+     "id": "u7chun6",
+     "label": "Class"
+    },
+    {
+     "id": "s80lvas",
+     "label": "Garaging"
+    },
+    {
+     "id": "52mo85m",
+     "label": "Notes"
+    }
+   ],
+   "rows": [
+    {
+     "id": "zsvgale",
+     "cells": {
+      "40g48l3": "1",
+      "anqmezm": "",
+      "ncqqutu": "",
+      "u7chun6": "Light",
+      "s80lvas": "",
+      "52mo85m": ""
+     }
+    },
+    {
+     "id": "hpchwiu",
+     "cells": {
+      "40g48l3": "2",
+      "anqmezm": "",
+      "ncqqutu": "",
+      "u7chun6": "Light",
+      "s80lvas": "",
+      "52mo85m": ""
+     }
+    }
+   ]
+  },
+  "losses": {
+   "cols": [
+    {
+     "id": "xcofyoy",
+     "label": "Policy year"
+    },
+    {
+     "id": "b54007y",
+     "label": "Coverage"
+    },
+    {
+     "id": "ilaye30",
+     "label": "Date of loss"
+    },
+    {
+     "id": "wrf30mn",
+     "label": "Description"
+    },
+    {
+     "id": "55dwkpp",
+     "label": "Paid"
+    },
+    {
+     "id": "bbn6tgy",
+     "label": "Reserve"
+    },
+    {
+     "id": "3a2qbok",
+     "label": "Incurred"
+    },
+    {
+     "id": "jn50cyf",
+     "label": "Status"
+    }
+   ],
+   "rows": [
+    {
+     "id": "t0hj6vw",
+     "cells": {
+      "xcofyoy": "",
+      "b54007y": "",
+      "ilaye30": "",
+      "wrf30mn": "",
+      "55dwkpp": "",
+      "bbn6tgy": "",
+      "3a2qbok": "",
+      "jn50cyf": ""
+     }
+    },
+    {
+     "id": "tf33hoo",
+     "cells": {
+      "xcofyoy": "",
+      "b54007y": "",
+      "ilaye30": "",
+      "wrf30mn": "",
+      "55dwkpp": "",
+      "bbn6tgy": "",
+      "3a2qbok": "",
+      "jn50cyf": ""
+     }
+    }
+   ]
+  },
+  "named": {
+   "cols": [
+    {
+     "id": "gja4czs",
+     "label": "Named insured"
+    },
+    {
+     "id": "m63h5xk",
+     "label": "FEIN"
+    },
+    {
+     "id": "9gbmhko",
+     "label": "Address"
+    },
+    {
+     "id": "h6vnlys",
+     "label": "Operations"
+    },
+    {
+     "id": "1mdwqyl",
+     "label": "Notes"
+    }
+   ],
+   "rows": [
+    {
+     "id": "omivaxi",
+     "cells": {
+      "gja4czs": "",
+      "m63h5xk": "",
+      "9gbmhko": "",
+      "h6vnlys": "",
+      "1mdwqyl": ""
+     }
+    }
+   ]
+  }
+ }
+}

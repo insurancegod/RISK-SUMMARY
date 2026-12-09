@@ -1,0 +1,71 @@
+name: Release
+
+# Builds Risk Summary installers for Windows, macOS, and Linux and attaches
+# them to a GitHub Release. Trigger by pushing a version tag:
+#   git tag v2.0.1 && git push origin v2.0.1
+# Releases are created as drafts so you can review before publishing.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            label: macos
+          - platform: ubuntu-22.04
+            label: linux
+          - platform: windows-latest
+            label: windows
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: desktop
+
+      - name: Build app and create release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: 'Risk Summary ${{ github.ref_name }}'
+          releaseBody: |
+            Offline risk-summary worksheets for commercial casualty underwriters.
+
+            Installers by platform:
+            - **Windows**: `Risk Summary_x.y.z_x64-setup.msi` (installer) or `-portable.exe`
+            - **macOS**: `Risk Summary_x.y.z_aarch64.dmg` (Apple Silicon)
+            - **Linux**: `.AppImage` or `.deb`
+
+            Note: installers are not code-signed yet; your OS may ask for confirmation on first launch.
+          releaseDraft: true
+          prerelease: false

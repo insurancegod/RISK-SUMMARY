@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Summary Template</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 25px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            background: #fafafa;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #2c3e50;
+            font-size: 16px;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 8px;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .form-row label {
+            font-weight: 600;
+            min-width: 180px;
+            color: #34495e;
+            font-size: 13px;
+        }
+        .form-row input, .form-row textarea, .form-row select {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        .form-row input:focus, .form-row textarea:focus, .form-row select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        .bullet-points {
+            list-style: none;
+            padding: 0;
+        }
+        .bullet-points li {
+            margin-bottom: 8px;
+            position: relative;
+            padding-left: 20px;
+        }
+        .bullet-points li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #3498db;
+            font-weight: bold;
+        }
+        .bullet-points textarea {
+            width: 100%;
+            min-height: 60px;
+            resize: vertical;
+            font-family: inherit;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .btn-export {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: block;
+            margin: 30px auto;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        .btn-export:hover {
+            background: #219a52;
+        }
+        .btn-export:active {
+            transform: scale(0.98);
+        }
+        .account-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .account-info .form-group {
+            margin-bottom: 0;
+        }
+        .account-info label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #34495e;
+            font-size: 13px;
+        }
+        .account-info input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        .section-header:hover {
+            background: #eef2f7;
+        }
+        .toggle-icon {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .section-content {
+            margin-top: 10px;
+        }
+        @media print {
+            .btn-export {
+                display: none;
+            }
+            body {
+                background: white;
+            }
+            .container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Risk Summary</h1>
+        
+        <div class="account-info">
+            <div class="form-group">
+                <label>Account Name</label>
+                <input type="text" id="accountName" placeholder="Enter account name">
+            </div>
+            <div class="form-group">
+                <label>Broker/Agent</label>
+                <input type="text" id="broker" placeholder="Enter broker/agent name">
+            </div>
+            <div class="form-group">
+                <label>Policy Period</label>
+                <input type="text" id="policyPeriod" placeholder="e.g., 01/01/2025 - 01/01/2026">
+            </div>
+            <div class="form-group">
+                <label>Limits & Attachment Point</label>
+                <input type="text" id="limits" placeholder="e.g., $5M excess of $1M">
+            </div>
+            <div class="form-group">
+                <label>Primary SIC Code</label>
+                <input type="text" id="sicCode" placeholder="e.g., 7371 - Computer Programming Services">
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header" onclick="toggleSection('operations')">
+                <h2>Operations of the Insured</h2>
+                <span class="toggle-icon" id="icon-operations">▼</span>
+            </div>
+            <div class="section-content" id="content-operations">
+                <ul class="bullet-points">
+                    <li><textarea id="ops-1" placeholder="Briefly describe the insured's primary business operations..."></textarea></li>
+                    <li><textarea id="ops-2" placeholder="Key products/services offered..."></textarea></li>
+                    <li><textarea id="ops-3" placeholder="Geographic footprint and key markets..."></textarea></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header" onclick="toggleSection('exposures')">
+                <h2>Exposures from Operations & Analysis of the Risk</h2>
+                <span class="toggle-icon" id="icon-exposures">▼</span>
+            </div>
+            <div class="section-content" id="content-exposures">
+                <ul class="bullet-points">
+                    <li><textarea id="exp-1" placeholder="Primary liability exposures..."></textarea></li>
+                    <li><textarea id="exp-2" placeholder="Key risk factors and concerns..."></textarea></li>
+                    <li><textarea id="exp-3" placeholder="Risk mitigation measures in place..."></textarea></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header" onclick="toggleSection('tower')">
+                <h2>Underlying Excess Tower Structure & Pricing</h2>
+                <span class="toggle-icon" id="icon-tower">▼</span>
+            </div>
+            <div class="section-content" id="content-tower">
+                <ul class="bullet-points">
+                    <li><textarea id="tower-1" placeholder="Underlying layer details and limits..."></textarea></li>
+                    <li><textarea id="tower-2" placeholder="Aggregate attachment points..."></textarea></li>
+                    <li><textarea id="tower-3" placeholder="Pricing and terms of underlying layers..."></textarea></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header" onclick="toggleSection('loss')">
+                <h2>Loss History of the Insured</h2>
+                <span class="toggle-icon" id="icon-loss">▼</span>
+            </div>
+            <div class="section-content" id="content-loss">
+                <ul class="bullet-points">
+                    <li><textarea id="loss-1" placeholder="Recent claims experience (last 3-5 years)..."></textarea></li>
+                    <li><textarea id="loss-2" placeholder="Loss trends and patterns..."></textarea></li>
+                    <li><textarea id="loss-3" placeholder="Claims management and reserve adequacy..."></textarea></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header" onclick="toggleSection('forms')">
+                <h2>Forms/Specific Structuring of My Terms/Would be Quote</h2>
+                <span class="toggle-icon" id="icon-forms">▼</span>
+            </div>
+            <div class="section-content" id="content-forms">
+                <ul class="bullet-points">
+                    <li><textarea id="forms-1" placeholder="Key form selections and endorsements..."></textarea></li>
+                    <li><textarea id="forms-2" placeholder="Coverage modifications or exclusions..."></textarea></li>
+                    <li><textarea id="forms-3" placeholder="Special terms or conditions..."></textarea></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header" onclick="toggleSection('rating')">
+                <h2>Rating/Pricing of My Terms/Would be Quote</h2>
+                <span class="toggle-icon" id="icon-rating">▼</span>
+            </div>
+            <div class="section-content" id="content-rating">
+                <ul class="bullet-points">
+                    <li><textarea id="rating-1" placeholder="Rate indication and basis..."></textarea></li>
+                    <li><textarea id="rating-2" placeholder="Loss cost and trend factors..."></textarea></li>
+                    <li><textarea id="rating-3" placeholder="Premium adjustments and surcharges..."></textarea></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header" onclick="toggleSection('subjectivities')">
+                <h2>Subjectivities of My Quote</h2>
+                <span class="toggle-icon" id="icon-subjectivities">▼</span>
+            </div>
+            <div class="section-content" id="content-subjectivities">
+                <ul class="bullet-points">
+                    <li><textarea id="subj-1" placeholder="Required documentation or information..."></textarea></li>
+                    <li><textarea id="subj-2" placeholder="Pending items or conditions..."></textarea></li>
+                    <li><textarea id="subj-3" placeholder="Follow-up actions needed..."></textarea></li>
+                </ul>
+            </div>
+        </div>
+
+        <button class="btn-export" onclick="exportPDF()">Export as PDF</button>
+    </div>
+
+    <script>
+        function toggleSection(sectionId) {
+            const content = document.getElementById(`content-${sectionId}`);
+            const icon = document.getElementById(`icon-${sectionId}`);
+            
+            if (content.style.display === 'none') {
+                content.style.display = 'block';
+                icon.textContent = '▼';
+            } else {
+                content.style.display = 'none';
+                icon.textContent = '▶';
+            }
+        }
+
+        // Initialize sections as expanded
+        window.onload = function() {
+            const sections = ['operations', 'exposures', 'tower', 'loss', 'forms', 'rating', 'subjectivities'];
+            sections.forEach(section => {
+                document.getElementById(`content-${section}`).style.display = 'block';
+            });
+        };
+
+        function exportPDF() {
+            const accountName = document.getElementById('accountName').value || 'Unnamed Account';
+            const fileName = `RISK SUMMARY - ${accountName}.pdf`;
+            
+            // Create a printable version
+            const printWindow = window.open('', '_blank');
+            const htmlContent = generatePrintableContent();
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Risk Summary - ${accountName}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 30px; }
+                        h1 { color: #2c3e50; text-align: center; border-bottom: 3px solid #3498db; padding-bottom: 15px; margin-bottom: 30px; }
+                        .section { margin-bottom: 25px; border: 1px solid #e0e0e0; border-radius: 6px; padding: 15px; }
+                        .section h2 { margin-top: 0; color: #2c3e50; font-size: 16px; border-bottom: 1px solid #e0e0e0; padding-bottom: 8px; }
+                        .account-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 25px; }
+                        .account-info div { margin-bottom: 0; }
+                        .account-info label { display: block; font-weight: 600; margin-bottom: 5px; color: #34495e; font-size: 13px; }
+                        .account-info div { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: #f9f9f9; }
+                        .bullet-points { list-style: none; padding: 0; }
+                        .bullet-points li { margin-bottom: 8px; position: relative; padding-left: 20px; }
+                        .bullet-points li:before { content: "•"; position: absolute; left: 0; color: #3498db; font-weight: bold; }
+                        .bullet-points div { padding: 5px 0; }
+                    </style>
+                </head>
+                <body>
+                    ${htmlContent}
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+        }
+
+        function generatePrintableContent() {
+            const accountName = document.getElementById('accountName').value || 'N/A';
+            const broker = document.getElementById('broker').value || 'N/A';
+            const policyPeriod = document.getElementById('policyPeriod').value || 'N/A';
+            const limits = document.getElementById('limits').value || 'N/A';
+            const sicCode = document.getElementById('sicCode').value || 'N/A';
+
+            const getTextareas = (prefix) => {
+                const texts = [];
+                for (let i = 1; i <= 3; i++) {
+                    const val = document.getElementById(`${prefix}-${i}`).value.trim();
+                    if (val) texts.push(val);
+                }
+                return texts.length > 0 ? texts : ['N/A'];
+            };
+
+            const sections = [
+                { title: 'Operations of the Insured', items: getTextareas('ops') },
+                { title: 'Exposures from Operations & Analysis of the Risk', items: getTextareas('exp') },
+                { title: 'Underlying Excess Tower Structure & Pricing', items: getTextareas('tower') },
+                { title: 'Loss History of the Insured', items: getTextareas('loss') },
+                { title: 'Forms/Specific Structuring of My Terms/Would be Quote', items: getTextareas('forms') },
+                { title: 'Rating/Pricing of My Terms/Would be Quote', items: getTextareas('rating') },
+                { title: 'Subjectivities of My Quote', items: getTextareas('subj') }
+            ];
+
+            let html = `
+                <h1>Risk Summary</h1>
+                <div class="account-info">
+                    <div><label>Account Name</label><div>${accountName}</div></div>
+                    <div><label>Broker/Agent</label><div>${broker}</div></div>
+                    <div><label>Policy Period</label><div>${policyPeriod}</div></div>
+                    <div><label>Limits & Attachment Point</label><div>${limits}</div></div>
+                    <div><label>Primary SIC Code</label><div>${sicCode}</div></div>
+                </div>
+            `;
+
+            sections.forEach(section => {
+                html += `
+                    <div class="section">
+                        <h2>${section.title}</h2>
+                        <ul class="bullet-points">
+                `;
+                section.items.forEach(item => {
+                    html += `<li><div>${item}</div></li>`;
+                });
+                html += `
+                        </ul>
+                    </div>
+                `;
+            });
+
+            return html;
+        }
+    </script>
+</body>
+</html>
