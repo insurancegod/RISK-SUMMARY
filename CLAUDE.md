@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+Offline risk-summary worksheets for commercial casualty underwriters (primary or excess). Two products live here:
+
+- **`desktop/`** — the current product: Tauri v2 desktop app (SQLite storage, native dialogs, installer builds). This is where new work happens.
+- **Root (`app/`, `risk-summary.html`, `vendor/`)** — the legacy single-file web version, kept for reference. `app.js` there is one big IIFE; the desktop app is its modularized successor. Don't mix the two codebases; port features forward, not backward.
+- `test/` — legacy Playwright tests for the **web** version, written for Linux container paths; they drive `window.RS` (the desktop app also exposes this compat surface). Not runnable on macOS as-is.
+
+## Commands
+
+```bash
+# Desktop app (from repo root)
+cd desktop
+npm run tauri dev                      # run app with hot reload (vite on port 1420, strictPort)
+npm run tauri build                    # release installers (.dmg/.msi/.AppImage) in src-tauri/target/release/bundle/
+npm run tauri build --debug --bundles app   # fast verification build (~1 min)
+npm run dev                            # frontend-only in a browser (falls back to localStorage)
+cd src-tauri && cargo check            # Rust compile check
+
+# Legacy web version
+python3 app/build.py                   # regenerates risk-summary.html by inlining app/* + vendor/*
+```
+
+No linter or JS test runner is configured. Rust needs rustc ≥ 1.94 (tauri-plugin-dialog); machine is on 1.100 via rustup.
+
+Releases: push a `v*` tag → `.github/workflows/release.yml` builds Win/macOS/Linux and attaches installers to a **draft** GitHub release.
+
+## Architecture (desktop/)
+
+### Data model — the worksheet JSON
+
+The entire app state is one JSON object (`state.S`): `{v, id, created, updated, header[], sections[], rerate{}, sheets{pricing,schedule,auto,losses,named}}`. Sections have `type: rich | losses | twocol | kv | table`. Every editable element is addressed by a **string path** (`"sections.0.groups.1.rows.2.html"`) and carries a unique `id` for structural refs (selected factor/ILF/limit, table columns). `migrate()` (core/defaults.js) fills missing keys from `newWorksheet(null)` on load — keep it working so old JSON files open.
+
+### Frontend conventions (vanilla ES modules, no framework)
+
+- **Single source of truth**: `core/state.js` exports `state` (mutable object: `S`, `prefs`, `myDefaults`, `collapsed`, `curTab`). Mutate `state.S` directly; call `changed()` after edits (debounced save) or `saveNow()` to force.
+- **data-attribute protocol**: views render HTML with `data-rich` / `data-txt` / `data-cell` / `data-num` / `data-val` / `data-sel` attributes; `ui/inputs.js` handles all input/change/paste/keydown globally and writes into `state.S` via path setters. New editable fields must follow this protocol, not add per-element listeners.
+- **Render = full innerHTML rebuild**: `views/tabs.js render()` re-renders the active tab from state. Keystrokes never re-render (they mutate state silently); only `recalc()` updates re-rate output cells in place. Structural actions in `actions.js` end with `changed(); render()`.
+- **Actions**: `[data-act]` buttons dispatch through the `acts` map in `actions.js`. An action that bails mid-way must `return false` (dispatcher pops the undo snapshot via `popSnapshot()`).
+- **Undo**: `core/undo.js` snapshots `JSON.stringify(state.S)` before structural edits (Cmd+Z/Y outside inputs). Typing uses native per-field undo.
+- **Storage is dual-backend**: `io/storage.js` detects `window.__TAURI_INTERNALS__` → invokes Rust commands (`ws_list/ws_get/ws_save/ws_delete/meta_get/meta_set`); otherwise localStorage with `rs.v1.*` keys — deliberately the same keys as the legacy web version so browser data carries over. All storage functions are async in both modes.
+
+### PDF (two paths, one builder)
+
+`pdf/build.js buildHtml(scope, skip)` produces fixed-layout HTML; `pdf/make.js` rasterizes it with html2canvas and assembles with jsPDF (headers/footers/page numbers); `pdf/print.js` injects it for the platform print engine (selectable text). Both are wired in `pdf/dialog.js`. jspdf must stay ≥ 4.2.1 (security advisories affect ≤ 4.2.0).
+
+### Rust backend (src-tauri/)
+
+- `db.rs` — rusqlite (bundled) at `app_data_dir()/risk-summary.db`; schema applied idempotently at startup from `migrations/001_initial.sql` via `include_str!`. Tables: `worksheets` (full JSON in `content`) and `meta` (KV: prefs, mydefaults, collapsed, current, lasttab, lastExport).
+- `files.rs` — native save/open dialogs via `tauri_plugin_dialog::DialogExt` + `blocking_save_file()`/`blocking_pick_file()` (Rust-side dialogs need no frontend ACL entries).
+- Custom app commands require no capability entries; `capabilities/default.json` only grants `core:default`. If you add plugin commands to the frontend, add the matching permission there.
+- tauri.conf.json: `identifier: com.risksummary.desktop`, dev URL http://localhost:1420 (must match vite.config.js strictPort).
+
+### Other non-obvious details
+
+- `window.RS` in main.js is a compat surface for the legacy tests and debugging — keep it updated if you rename public functions.
+- Rich-text paste is whitelist-sanitized (`core/sanitize.js`); don't widen `OK_TAGS`/`OK_CSS` casually.
+- Folder buttons (`#folderRow`) are hidden in Tauri mode (native dialogs replace File System Access API); don't wire them for desktop.
+- The web build inlines `vendor/` libs; the desktop app uses npm `html2canvas` + `jspdf` instead.
