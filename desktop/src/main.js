@@ -18,6 +18,7 @@ import { wireDialogs, applyPrefs } from './ui/dialogs.js';
 import { rebuildIndex, setGetters } from './core/memory.js';
 import { IN_SCOPE } from './core/memory.js';
 import { wireVault } from './core/vault.js';
+import { wireDictation, isRecording } from './core/dictation.js';
 import { toast } from './ui/toast.js';
 import { loadWorksheetMigrated, fileBase } from './io/file-ops.js';
 import { wirePdfDialog } from './pdf/dialog.js';
@@ -52,6 +53,7 @@ async function boot() {
   wireDialogs();
   wirePdfDialog();
   wireVault();
+  wireDictation();
 
   // Book Memory: context getters + initial corpus build (fire-and-forget).
   setGetters(function () {
@@ -75,7 +77,7 @@ async function boot() {
     money: money, pct: pct, prefs: function () { return state.prefs; },
     SHEETS: SHEETS, TABS: TABS, esc: esc, findById: findById,
     toast: toast, openDlg: openDlg, closeDlg: closeDlg,
-    fileBase: fileBase, wsName: wsName
+    fileBase: fileBase, wsName: wsName, isRecording: isRecording
   };
 }
 

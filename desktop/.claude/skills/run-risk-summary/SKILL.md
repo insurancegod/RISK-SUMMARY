@@ -30,8 +30,12 @@ relative to `desktop/`). Run everything from `desktop/`.
 ```bash
 npm run build                          # vite production build (~1s)
 cd src-tauri && cargo check            # Rust compile check
-cd .. && npm run tauri build --debug --bundles app   # fast full-bundle verification
+cd src-tauri && cargo test             # unit tests (incl. dictation transcription; see below)
+cd .. && npx tauri build --debug --bundles app   # fast full-bundle verification (~1-2 min)
 ```
+
+`npm run tauri build --debug …` does NOT work — npm swallows `--debug` and
+cargo receives a stray `app` argument. Use `npx tauri build …`.
 
 ## Run (agent path) — the driver
 
@@ -46,7 +50,12 @@ node .claude/skills/run-risk-summary/driver.mjs desktop-shot /tmp/rs-native.png
   (exit 0 = all pass): load example via the File dialog → assert summary
   renders → re-rate headline math ($85,200 from factory factors) → live
   recalc on edit → persistence across reload → PDF export downloads a real
-  `%PDF` file. Screenshots land in `/tmp/rs-flow-*.png`; PDF in
+  `%PDF` file → scenario chips → book-memory scope rules → diff engine →
+  mic buttons render (dictation is UI-presence only in web mode — headless
+  Chrome has no mic; the audio path is covered by
+  `cd src-tauri && cargo test`, whose transcription test skips unless the
+  whisper model is present: `RS_WHISPER_MODEL=/path/to/ggml-tiny.en.bin` or
+  the app-data default). Screenshots land in `/tmp/rs-flow-*.png`; PDF in
   `/tmp/rs-flow-export.pdf`.
 - The driver auto-starts `npm run dev` if nothing serves `:1420`.
 - `shot`/`eval` open a **fresh browser profile** — empty localStorage, so

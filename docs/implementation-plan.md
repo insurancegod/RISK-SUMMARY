@@ -1,6 +1,20 @@
 # Risk Summary v2 — Implementation Plan: Five Features
 
-Status: planned, not started. Target: `desktop/` (Tauri app).
+Status: COMPLETE — all five features shipped (commits ac478d7 … HEAD).
+Scenario Chips, Book Memory, Time Machine and Loss Run Vault landed first;
+On-Device Dictation (Feature 1) completed last with Option A from its spike
+(whisper-rs / whisper.cpp — builds clean on macOS, ~25 s incremental; the
+macOS Speech fallback was not needed). Dictation notes: the GGML model
+(ggml-tiny.en.bin, 77,704,715 bytes — verified) downloads once via
+`dictate_download` with progress events; a dedicated Rust worker thread owns
+the whisper context (the types aren't `Send`); mic permission is granted via
+`Builder::on_permission_request` + `src-tauri/Info.plist`
+(`NSMicrophoneUsageDescription`, auto-merged by Tauri — the mechanism the
+plan asked to verify). Verified by `cargo test` (real transcription of a
+committed WAV fixture; skips without the model) and the driver flow (mic
+buttons render; browser mode degrades to an explanatory toast).
+
+Target: `desktop/` (Tauri app).
 Governing principles (unchanged from v2.0): offline-first, no cloud, no
 subscriptions, additive layers that never force a workflow, vanilla JS
 frontend, SQLite via the Tauri backend, every feature verified by the

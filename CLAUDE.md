@@ -17,9 +17,10 @@ Offline risk-summary worksheets for commercial casualty underwriters (primary or
 cd desktop
 npm run tauri dev                      # run app with hot reload (vite on port 1420, strictPort)
 npm run tauri build                    # release installers (.dmg/.msi/.AppImage) in src-tauri/target/release/bundle/
-npm run tauri build --debug --bundles app   # fast verification build (~1 min)
+npx tauri build --debug --bundles app  # fast verification build (~1-2 min; NOTE: `npm run tauri build --debug` does NOT work — npm eats the flag)
 npm run dev                            # frontend-only in a browser (falls back to localStorage)
 cd src-tauri && cargo check            # Rust compile check
+cd src-tauri && cargo test             # Rust unit tests (dictation transcription test skips without the speech model; see below)
 
 # Legacy web version
 python3 app/build.py                   # regenerates risk-summary.html by inlining app/* + vendor/*
@@ -55,10 +56,16 @@ The entire app state is one JSON object (`state.S`): `{v, id, created, updated, 
 
 ### Rust backend (src-tauri/)
 
-- `db.rs` — rusqlite (bundled) at `app_data_dir()/risk-summary.db`; schema applied idempotently at startup from `migrations/001_initial.sql` via `include_str!`. Tables: `worksheets` (full JSON in `content`) and `meta` (KV: prefs, mydefaults, collapsed, current, lasttab, lastExport).
+- `db.rs` — rusqlite (bundled) at `app_data_dir()/risk-summary.db`; schema applied idempotently at startup from `migrations/001_initial.sql` via `include_str!`. Tables: `worksheets` (full JSON in `content`) and `meta` (KV: prefs, mydefaults, collapsed, current, lasttab, lastExport, whisper_model).
 - `files.rs` — native save/open dialogs via `tauri_plugin_dialog::DialogExt` + `blocking_save_file()`/`blocking_pick_file()` (Rust-side dialogs need no frontend ACL entries).
+- `dictate.rs` — on-device dictation (whisper-rs / whisper.cpp). A dedicated worker thread owns the `WhisperContext` (loaded lazily on first job — the whisper types are not `Send`, so the context never crosses threads); jobs arrive over an mpsc channel. `dictate_download` fetches ggml-tiny.en.bin (~74 MB, one-time, user-initiated) from HuggingFace into `<app_data>/models/` with `dictate-progress` events; `dictate_transcribe` takes 16-bit PCM WAV bytes, resamples to 16 kHz, returns text. Mic permission is granted via `Builder::on_permission_request`; `NSMicrophoneUsageDescription` lives in `src-tauri/Info.plist`, which Tauri merges automatically into dev + bundled apps.
 - Custom app commands require no capability entries; `capabilities/default.json` only grants `core:default`. If you add plugin commands to the frontend, add the matching permission there.
 - tauri.conf.json: `identifier: com.risksummary.desktop`, dev URL http://localhost:1420 (must match vite.config.js strictPort).
+
+### Dictation (feature 1 of the v2.1 plan)
+
+- Frontend: `core/dictation.js` — mic buttons are `[data-mic="<path>"]` (rendered by `views/summary.js` on section headers + account fields); recording via ScriptProcessor → OfflineAudioContext resample → WAV encode → `dictate_transcribe` → transcript inserted with `execCommand('insertText')` so the normal input handler covers state/save/undo. Hotkey Cmd+Shift+Space toggles; Esc cancels. Browser mode: buttons render, clicks toast "requires the desktop app".
+- Tests: `cargo test` in src-tauri covers WAV parsing/resampling always; `transcribes_speech_fixture` transcribes `src-tauri/tests/fixtures/dictation-sample.wav` and **skips** unless a model exists (`RS_WHISPER_MODEL` env or the app-data default). The driver flow only asserts mic-button presence + graceful browser-mode toast (headless Chrome has no mic).
 
 ### Other non-obvious details
 

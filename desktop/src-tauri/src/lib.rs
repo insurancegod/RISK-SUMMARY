@@ -1,13 +1,27 @@
 mod db;
+mod dictate;
 mod vault;
 mod files;
+
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // Dictation needs the mic; everything else keeps platform defaults.
+        // (macOS still shows its own one-time prompt — NSMicrophoneUsageDescription
+        // in src-tauri/Info.plist, which Tauri merges automatically.)
+        .on_permission_request(|_webview, kind| {
+            use tauri::webview::{PermissionKind, PermissionResponse};
+            match kind {
+                PermissionKind::Microphone => PermissionResponse::Allow,
+                _ => PermissionResponse::Default,
+            }
+        })
         .setup(|app| {
             db::init(app)?;
+            app.manage(dictate::Dictate::new());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -20,6 +34,9 @@ pub fn run() {
             db::ws_history,
             db::ws_history_get,
             db::ws_history_checkpoint,
+            dictate::dictate_status,
+            dictate::dictate_download,
+            dictate::dictate_transcribe,
             vault::attachment_add,
             vault::attachment_list,
             vault::attachment_get,

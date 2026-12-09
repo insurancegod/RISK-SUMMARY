@@ -278,6 +278,16 @@ async function cmdFlow() {
   const vaultHidden = !(await page.locator('#btnVault').isVisible());
   check('vault button hidden in browser mode', vaultHidden);
 
+  // 11. Dictation — UI presence + graceful browser-mode behavior.
+  // Headless Chrome has no mic; the audio/transcription path is covered by
+  // the cargo test (src-tauri: dictate::tests::transcribes_speech_fixture).
+  const micCount = await page.locator('[data-mic]').count();
+  check('mic buttons render (sections + account fields)', micCount >= 10, micCount + ' mic buttons');
+  await page.click('[data-mic]');
+  await page.waitForFunction(() => document.getElementById('toast').classList.contains('on'), { timeout: 4000 });
+  const toastTxt = await page.locator('#toast').textContent();
+  check('browser mode: mic click explains desktop-only', /desktop/i.test(toastTxt), toastTxt);
+
   await browser.close();
   console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');
   process.exit(failures ? 1 : 0);
