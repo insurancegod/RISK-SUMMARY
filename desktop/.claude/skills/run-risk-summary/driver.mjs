@@ -112,7 +112,10 @@ async function cmdFlow() {
   const sel2 = await page.locator('[data-out="sel"]').textContent();
   check('live recalc on edit', sel2.includes('$165,200'), sel2.trim());
 
-  // 5. Persistence across reload (localStorage in web mode)
+  // 5. Persistence across reload (localStorage in web mode).
+  // Wait for the debounced save to actually land (status flips to "Saved ·")
+  // so the reload can't outrun it.
+  await page.waitForFunction(() => (document.getElementById('status').textContent || '').startsWith('Saved'), { timeout: 5000 });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('.tab');
   const brand = await page.locator('#brandName').textContent();
@@ -322,6 +325,27 @@ async function cmdFlow() {
   await page.waitForFunction(() => document.getElementById('toast').classList.contains('on'), { timeout: 4000 });
   const toastTxt = await page.locator('#toast').textContent();
   check('browser mode: mic click explains desktop-only', /desktop/i.test(toastTxt), toastTxt);
+
+  // 12. Always-accessible controls: format-bar mic + drag-to-reorder
+  check('format-bar dictation mic present', (await page.locator('#fmtMic').count()) === 1);
+  await page.click('#fmtMic');
+  await page.waitForFunction(() => document.getElementById('toast').classList.contains('on'), { timeout: 4000 });
+  const barToast = await page.locator('#toast').textContent();
+  check('format-bar mic explains desktop-only in browser mode', /desktop/i.test(barToast), barToast);
+
+  // drag section 0 by its grip onto section 2 (upper half) -> [1,2,0,...]
+  const t0 = await page.evaluate(() => RS.state.sections.map(s => s.title));
+  const secCards = page.locator('#main .card[data-sec]:not([data-sec="acct"])');
+  await secCards.nth(0).locator('[data-grip]').dragTo(secCards.nth(2), { targetPosition: { x: 60, y: 8 } });
+  // upper-half drop on card 2 inserts section 0 at index 1: [1,0,2,…]
+  await page.waitForFunction((first) => RS.state.sections[1] && RS.state.sections[1].title === first, t0[0], { timeout: 4000 });
+  const t1 = await page.evaluate(() => RS.state.sections.map(s => s.title));
+  // upper-half drop on card 2 inserts section 0 *before* it: [1,0,2,…]
+  check('drag grip reorders sections', t1[0] === t0[1] && t1[1] === t0[0] && t1[2] === t0[2], t1.slice(0, 3).join(' | '));
+  // and Cmd+Z puts it back
+  await page.keyboard.press('Meta+z');
+  await page.waitForFunction((first) => RS.state.sections[0] && RS.state.sections[0].title === first, t0[0], { timeout: 4000 });
+  check('reorder is undoable', true);
 
   await browser.close();
   console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');

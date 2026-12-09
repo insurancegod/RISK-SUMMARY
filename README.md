@@ -1,7 +1,32 @@
 # Risk Summary v2 (Nov 2026)
 
-Open `risk-summary.html` in Chrome or Safari. It works offline as one file, with no
-installs, no server, and no internet connection.
+Offline risk-summary worksheets for commercial casualty underwriters. The current
+product is the **desktop app** in `desktop/` (Tauri + SQLite, native dialogs,
+installers); the single-file web build (`risk-summary.html`) is kept for reference
+and as the zero-install fallback.
+
+## Download — any OS, one click
+
+Installers for every major OS are built automatically by
+`.github/workflows/release.yml`: push a `v*` tag and CI attaches them to a
+**draft** GitHub release for review before publishing. Find them on the repo's
+**Releases** page (the `/releases/latest` link once published):
+
+| OS | Artifact | First launch |
+|---|---|---|
+| Windows 10/11 | `Risk Summary_<ver>_x64-setup.exe` or `.msi` | Unsigned — SmartScreen: *More info → Run anyway* |
+| macOS Apple Silicon / Intel | `…_aarch64.dmg` / `…_x64.dmg` | Unsigned — right-click the app → *Open* past Gatekeeper |
+| Linux | `.AppImage` or `.deb` | `chmod +x Risk-….AppImage`, then run |
+
+No installer, or an OS the workflow doesn't cover? Two fallbacks:
+
+- **Zero install:** open `risk-summary.html` in Chrome or Safari — the legacy web
+  version works offline as one file, no server, no internet connection.
+- **From source:** Node 18+ and Rust stable, then `cd desktop && npm install &&
+  npm run tauri build` (or `npm run tauri dev` for a hot-reloading dev build).
+
+Dictation (desktop only) downloads its ~74 MB speech model once, on first use —
+after that transcription is fully offline on any of the three platforms.
 
 - Summary sheet, Re-rate sheet (editable factors and ILFs), Pricing, Schedule, Auto, Loss history, Named insureds.
 - Saves in the browser as you type. `sample-worksheet.json` is a test account.
@@ -12,6 +37,12 @@ installs, no server, and no internet connection.
 - **Enter moves down** a column in tables (and between account fields); on the last row, Enter adds a new row.
 - **Paste from Excel/CSV** — paste tab-separated values into any table to fill many cells at once.
 - **Duplicate section** copies a card (with all its content) below itself.
+- **Drag to reorder** — grab the ⠿ grip on any section header and drop it where
+  you want the section; the insertion point is highlighted, and Cmd/Ctrl+Z
+  reverses a reorder. Up/Down buttons remain for keyboard/touch.
+- **Format bar + dictation mic stay on screen** — the sticky toolbar carries
+  bold/lists/sizes/colors plus the 🎙 dictation mic (or Cmd+Shift+Space), so
+  both are one click away from anywhere in the worksheet.
 - **Collapsible cards** — click the chevron on any section header to fold it; state is remembered.
 - **Load example** in the File dialog fills a realistic sample worksheet so you can see the tool in action.
 - **Saved timestamp** — the status line shows when the current worksheet was last saved.

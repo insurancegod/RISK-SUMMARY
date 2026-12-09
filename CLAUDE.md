@@ -47,6 +47,8 @@ The entire app state is one JSON object (`state.S`): `{v, id, created, updated, 
 - **data-attribute protocol**: views render HTML with `data-rich` / `data-txt` / `data-cell` / `data-num` / `data-val` / `data-sel` attributes; `ui/inputs.js` handles all input/change/paste/keydown globally and writes into `state.S` via path setters. New editable fields must follow this protocol, not add per-element listeners.
 - **Render = full innerHTML rebuild**: `views/tabs.js render()` re-renders the active tab from state. Keystrokes never re-render (they mutate state silently); only `recalc()` updates re-rate output cells in place. Structural actions in `actions.js` end with `changed(); render()`.
 - **Actions**: `[data-act]` buttons dispatch through the `acts` map in `actions.js`. An action that bails mid-way must `return false` (dispatcher pops the undo snapshot via `popSnapshot()`).
+- **Section reorder**: grip-armed HTML5 drag (`wireSectionDrag` in `views/summary.js`) snapshots before moving, so Cmd+Z reverses it; Up/Down buttons are the keyboard/touch path.
+- **Dictation entry points**: per-field `[data-mic]` buttons, the format-bar mic (`#fmtMic`, targets last-focused or first rich field), and Cmd+Shift+Space — all funnel through `core/dictation.js toggle()`.
 - **Undo**: `core/undo.js` snapshots `JSON.stringify(state.S)` before structural edits (Cmd+Z/Y outside inputs). Typing uses native per-field undo.
 - **Storage is dual-backend**: `io/storage.js` detects `window.__TAURI_INTERNALS__` → invokes Rust commands (`ws_list/ws_get/ws_save/ws_delete/meta_get/meta_set`); otherwise localStorage with `rs.v1.*` keys — deliberately the same keys as the legacy web version so browser data carries over. All storage functions are async in both modes.
 

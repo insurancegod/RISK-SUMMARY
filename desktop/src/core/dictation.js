@@ -12,6 +12,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { isTauri } from '../io/storage.js';
 import { state, changed } from './state.js';
+import { $ } from './utils.js';
 import { toast } from '../ui/toast.js';
 
 const HOTKEY_SPACE = 'Space';
@@ -59,6 +60,20 @@ export function wireDictation() {
     toggle(b.dataset.mic);
   });
 
+  // The format-bar mic: always on screen (the bar is sticky), so dictation
+  // is one click away from anywhere. Targets the last-focused field, else
+  // the first rich field on the current tab.
+  const barMic = $('#fmtMic');
+  if (barMic) {
+    barMic.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      if (rec) { stopRecording(); return; }
+      const path = bestTargetPath();
+      if (!path) { toast('Click into a text box first, then dictate'); return; }
+      toggle(path);
+    });
+  }
+
   // Push-to-talk hotkey.
   document.addEventListener('keydown', function (e) {
     if (e.code !== HOTKEY_SPACE || !(e.metaKey || e.ctrlKey) || e.shiftKey !== true) return;
@@ -68,7 +83,7 @@ export function wireDictation() {
       if (sum) sum.click();
     }
     e.preventDefault();
-    const path = lastPath && resolveEl(lastPath) ? lastPath : null;
+    const path = bestTargetPath();
     if (!path) { toast('Click into a field first, then dictate'); return; }
     toggle(path);
   });
@@ -85,6 +100,14 @@ export function isRecording() { return !!rec; }
 
 function resolveEl(path) {
   return document.querySelector('[data-rich="' + path + '"],[data-txt="' + path + '"]');
+}
+
+// Best dictation target right now: the last-focused editable if it's still
+// on screen, otherwise the first rich field of the current tab.
+function bestTargetPath() {
+  if (lastPath && resolveEl(lastPath)) return lastPath;
+  const el = document.querySelector('[data-rich]');
+  return el ? el.dataset.rich : null;
 }
 
 function caretToEnd(el) {
@@ -143,7 +166,9 @@ async function startRecording(path, el) {
 
   const session = {
     path: path, el: el,
-    btn: document.querySelector('[data-mic="' + path + '"]'),
+    // Prefer the field's own mic button; fall back to the format-bar mic so
+    // the recording state is always visible somewhere.
+    btn: document.querySelector('[data-mic="' + path + '"]') || document.getElementById('fmtMic'),
     ind: null,            // floating indicator for targets without a mic button
     stream: stream, actx: actx, node: node,
     chunks: chunks, rate: actx.sampleRate, t0: Date.now(), timer: null

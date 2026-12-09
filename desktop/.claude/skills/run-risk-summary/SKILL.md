@@ -51,8 +51,9 @@ node .claude/skills/run-risk-summary/driver.mjs desktop-shot /tmp/rs-native.png
   renders → re-rate headline math ($85,200 from factory factors) → live
   recalc on edit → persistence across reload → PDF export downloads a real
   `%PDF` file → scenario chips → book-memory scope rules → diff engine →
-  mic buttons render (dictation is UI-presence only in web mode — headless
-  Chrome has no mic; the audio path is covered by
+  mic buttons + format-bar mic render → drag-grip section reorder (+ undo).
+  Dictation is UI-presence only in web mode — headless Chrome has no mic;
+  the audio path is covered by
   `cd src-tauri && cargo test`, whose transcription test skips unless the
   whisper model is present: `RS_WHISPER_MODEL=/path/to/ggml-tiny.en.bin` or
   the app-data default). Screenshots land in `/tmp/rs-flow-*.png`; PDF in

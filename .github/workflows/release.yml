@@ -62,9 +62,14 @@ jobs:
             Offline risk-summary worksheets for commercial casualty underwriters.
 
             Installers by platform:
-            - **Windows**: `Risk Summary_x.y.z_x64-setup.msi` (installer) or `-portable.exe`
-            - **macOS**: `Risk Summary_x.y.z_aarch64.dmg` (Apple Silicon)
-            - **Linux**: `.AppImage` or `.deb`
+            - **Windows**: `Risk Summary_x.y.z_x64-setup.exe` (installer) or `-portable.exe`.
+              Unsigned — SmartScreen says "Windows protected your PC": More info → Run anyway.
+            - **macOS**: `Risk Summary_x.y.z_aarch64.dmg` (Apple Silicon) or `_x64.dmg` (Intel).
+              Unsigned — right-click the app → Open the first time, past Gatekeeper.
+            - **Linux**: `.AppImage` (`chmod +x`, then run) or `.deb`.
+
+            Dictation downloads its ~74 MB speech model once, on first use;
+            transcription is fully offline after that, on every platform.
 
             Note: installers are not code-signed yet; your OS may ask for confirmation on first launch.
           releaseDraft: true

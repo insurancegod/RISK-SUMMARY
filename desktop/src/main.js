@@ -9,6 +9,7 @@ import { calc } from './core/calc.js';
 import { sanitize } from './core/sanitize.js';
 import { $, esc, money, pct, findById } from './core/utils.js';
 import { render, setTab, wireTabs, TABS } from './views/tabs.js';
+import { wireSectionDrag } from './views/summary.js';
 import { SHEETS } from './views/sheets.js';
 import { wireInputEvents, wireShortcuts } from './ui/inputs.js';
 import { wireActionClicks } from './actions.js';
@@ -55,6 +56,7 @@ async function boot() {
   wirePdfDialog();
   wireVault();
   wireDictation();
+  wireSectionDrag();
 
   // Book Memory: context getters + initial corpus build (fire-and-forget).
   setGetters(function () {
