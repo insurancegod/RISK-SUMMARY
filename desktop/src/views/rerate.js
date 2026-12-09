@@ -2,7 +2,7 @@
 
 import { state } from '../core/state.js';
 import { $, esc, money, pct, fmtF, fmtNum, fmtMoneyInput, findById } from '../core/utils.js';
-import { calc } from '../core/calc.js';
+import { calc, scenarioSetup } from '../core/calc.js';
 
 function radio(name, val, on, label) {
   return '<label class="radio"><input type="radio" name="' + name + '" value="' + val + '"' + (on ? ' checked' : '') + ' data-sel="' + name + '">' + (label || '') + '</label>';
@@ -23,6 +23,22 @@ export function renderRerate() {
   var h = '';
   h += '<div class="headline"><div><div class="lab">Selected technical price <span data-out="selLimitLabel"></span></div><div class="big" data-out="sel"></div><div class="formula" data-out="formula"></div></div>' +
      '<div class="inline"><button class="btn" data-act="rrSaveDefaults">Save setup as my defaults</button><button class="btn" data-act="rrReset">Reset factors</button></div></div>';
+  // scenario chips + flip mode
+  var scList = r.scenarios || [];
+  h += '<div class="chipsrow">';
+  scList.forEach(function (sc, si) {
+    h += '<span class="chip"><span class="cn" data-act="chipApply" data-i="' + si + '" title="Apply this scenario">' + esc(sc.name) + '</span><button class="cx" data-act="chipDel" data-i="' + si + '" aria-label="Delete scenario">&times;</button></span>';
+  });
+  h += '<button class="btn small" data-act="chipSave">+ Save current</button>';
+  h += '<button class="btn small' + (state.flip ? ' primary' : '') + '" data-act="chipFlip">Flip mode</button>';
+  h += '</div>';
+  if (state.flip) {
+    h += '<div class="flipstrip">';
+    scList.forEach(function (sc, si) {
+      h += '<div class="fs" data-act="chipApply" data-i="' + si + '" title="Apply this scenario"><div class="fn">' + esc(sc.name) + '</div><div class="fp" data-out="flip.' + sc.id + '"></div></div>';
+    });
+    h += '</div>';
+  }
   // CGL premium
   h += '<div class="card"><div class="card-h gray"><span class="title">CGL premium</span></div><div class="card-b"><div class="inline"><label><input class="cell txt" style="width:15em" data-val="rerate.primaryLabel" value="' + esc(r.primaryLabel) + '" aria-label="Primary label"></label><label>$' + numIn('rerate.primary', r.primary, 'big', 'Primary CGL premium', true) + '</label></div></div></div>';
   // factors
@@ -104,4 +120,12 @@ export function recalc() {
   set('formula', (F && I && L)
     ? ('Primary ' + money(r.primary || 0) + ' x ' + (fx == null ? '?' : fmtF(fx)) + ' = ' + money(o.fw[F.id]) + ' + auto load ' + money(o.autoLoad) + ' = ' + money(o.wa[F.id]) + ' x ILF ' + (iv == null ? '?' : iv.toFixed(2)) + ' = ' + (o.sel == null ? '?' : money(o.sel)))
     : '');
+  // flip-mode strip: price each saved scenario against current account facts
+  if (state.flip) {
+    (r.scenarios || []).forEach(function (sc) {
+      const res2 = calc(scenarioSetup(r, sc));
+      const e2 = document.querySelector('[data-out="flip.' + sc.id + '"]');
+      if (e2) e2.textContent = res2.sel == null ? '—' : money(res2.sel);
+    });
+  }
 }

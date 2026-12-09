@@ -20,7 +20,7 @@ import { chromium } from 'playwright';
 import { execSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 
-const URL = 'http://localhost:1420/';
+const APP_URL = 'http://localhost:1420/';
 const SHOT_VP = { width: 1280, height: 900 };
 
 /* ---------- helpers ---------- */
@@ -29,7 +29,7 @@ function sh(cmd) { return execSync(cmd, { encoding: 'utf8' }).trim(); }
 
 async function serverUp() {
   try {
-    const r = await fetch(URL, { signal: AbortSignal.timeout(1500) });
+    const r = await fetch(APP_URL, { signal: AbortSignal.timeout(1500) });
     return r.ok;
   } catch { return false; }
 }
@@ -55,7 +55,7 @@ async function openPage() {
   const context = await browser.newContext({ viewport: SHOT_VP, acceptDownloads: true });
   const page = await context.newPage();
   page.on('pageerror', e => console.error('PAGE ERROR:', e.message));
-  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.goto(APP_URL, { waitUntil: 'networkidle' });
   await page.waitForSelector('.tab');
   return { browser, context, page };
 }
@@ -137,6 +137,36 @@ async function cmdFlow() {
   const head = readFileSync(pdfPath).subarray(0, 5).toString();
   const size = statSync(pdfPath).size;
   check('PDF download is a real PDF', head === '%PDF-' && size > 20000, head + ', ' + (size / 1024).toFixed(0) + ' KB');
+  await page.click('#dlgPdf [data-close]');   // don't leave the modal blocking later steps
+
+  // 7. Scenario chips: save setup, mutate ILF, apply chip, flip mode
+  await page.click('.tab[data-tab="rerate"]');
+  await page.waitForSelector('[data-act="chipSave"]');
+  await page.click('[data-act="chipSave"]');
+  await page.waitForSelector('.chip .cn');
+  const chipName = await page.locator('.chip .cn').first().textContent();
+  check('scenario chip saved', chipName.includes('4.00'), chipName);
+
+  // mutate the selected ILF 4.00 -> 5.00; headline must move
+  const ilfSel = await page.evaluate(() => {
+    const r = RS.state.rerate;
+    const idx = r.ilfs.findIndex(x => x.id === r.selIlf);
+    return 'input[data-num="rerate.ilfs.' + idx + '.vals.' + r.selLimit + '"]';
+  });
+  await page.fill(ilfSel, '5');
+  await page.waitForFunction(() => document.querySelector('[data-out="sel"]').textContent.includes('$206,500'));
+  check('ILF edit moves headline', true);
+
+  // apply the chip -> rating setup returns to ILF 4.00 (primary stays 200,000)
+  await page.click('.chip .cn');
+  await page.waitForFunction(() => document.querySelector('[data-out="sel"]').textContent.includes('$165,200'));
+  check('chip apply restores scenario', true);
+
+  // flip mode shows every scenario priced against current account facts
+  await page.click('[data-act="chipFlip"]');
+  await page.waitForSelector('.flipstrip');
+  const strip = await page.locator('.flipstrip').textContent();
+  check('flip mode lists scenario prices', strip.includes('$165,200'), strip.slice(0, 60));
 
   await browser.close();
   console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');

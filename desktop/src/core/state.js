@@ -10,7 +10,8 @@ export const state = {
   prefs: { font: 'sans', density: 'roomy' },      // style preferences
   myDefaults: null,                               // user's saved re-rate defaults
   collapsed: new Set(),                           // collapsed card ids
-  curTab: 'summary'
+  curTab: 'summary',
+  flip: false                                     // re-rate flip-mode (scenario strip)
 };
 
 let saveT = null;

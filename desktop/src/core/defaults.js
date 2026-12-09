@@ -22,7 +22,8 @@ export function FACTORY_RERATE() {
     factors: f, selFactor: f[2].id,
     hnoaPct: 30, hnoaBasis: 'auto',
     autoClasses: ['Light', 'Medium', 'Heavy', 'X-Heavy'].map(function (n) { return { id: uid(), label: n, count: null, rate: null }; }),
-    limits: l, selLimit: L, ilfs: il, selIlf: il[3].id
+    limits: l, selLimit: L, ilfs: il, selIlf: il[3].id,
+    scenarios: []
   };
 }
 

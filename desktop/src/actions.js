@@ -2,8 +2,9 @@
 // columns, factors, ILFs, limits, reset/defaults, auto-count apply.
 
 import { state, changed, toggleCollapsed } from './core/state.js';
-import { $$, clone, uid, pad2, selectAll } from './core/utils.js';
+import { $$, clone, uid, pad2, selectAll, findById } from './core/utils.js';
 import { FACTORY_RERATE, table, yrs } from './core/defaults.js';
+import { scenarioSetup } from './core/calc.js';
 import { snapshot, popSnapshot } from './core/undo.js';
 import { render } from './views/tabs.js';
 import { toast } from './ui/toast.js';
@@ -112,6 +113,35 @@ export function wireActionClicks() {
         toast('Saved. New worksheets start with this setup.');
         return false;
       },
+      chipSave: function () {
+        var I = r.ilfs[findById(r.ilfs, r.selIlf)];
+        var L = r.limits[findById(r.limits, r.selLimit)];
+        var v = I && L ? I.vals[L.id] : null;
+        var name = (v == null ? 'Scenario' : v.toFixed(2)) + (L ? ' · ' + L.label : '');
+        if (!r.scenarios) r.scenarios = [];
+        r.scenarios.push({
+          id: uid(), name: name,
+          factors: r.factors.map(function (f) { return { id: f.id, value: f.value }; }),
+          ilfs: r.ilfs.map(function (il) { return { id: il.id, vals: clone(il.vals || {}) }; }),
+          autos: r.autoClasses.map(function (a) { return { id: a.id, rate: a.rate }; }),
+          hnoaPct: r.hnoaPct, hnoaBasis: r.hnoaBasis,
+          selFactor: r.selFactor, selIlf: r.selIlf, selLimit: r.selLimit
+        });
+        toast('Scenario saved: ' + name);
+      },
+      chipApply: function () {
+        var sc = (r.scenarios || [])[i];
+        if (!sc) return false;
+        var o = scenarioSetup(r, sc);
+        r.factors = o.factors;
+        r.ilfs = o.ilfs;
+        r.autoClasses = o.autoClasses;
+        r.hnoaPct = o.hnoaPct; r.hnoaBasis = o.hnoaBasis;
+        r.selFactor = o.selFactor; r.selIlf = o.selIlf; r.selLimit = o.selLimit;
+        toast('Scenario applied: ' + sc.name);
+      },
+      chipDel: function () { if (r.scenarios) r.scenarios.splice(i, 1); },
+      chipFlip: function () { state.flip = !state.flip; },
       autoApply: function () {
         var t = S.sheets.auto, cc = t.cols.filter(function (c) { return /class/i.test(c.label); })[0];
         if (!cc) { alert('Add a column named Class first.'); return false; }
