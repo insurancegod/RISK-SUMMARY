@@ -35,6 +35,7 @@ async function boot() {
   // Restore last tab and current worksheet (or start a new one).
   const lt = await getMeta('lasttab');
   if (lt && TABS.some(function (t) { return t[0] === lt; })) state.curTab = lt;
+  state.flip = (await getMeta('flip')) === '1';
 
   const curId = await getMeta('current');
   let ws = curId ? await loadWorksheetMigrated(curId) : null;

@@ -7,6 +7,7 @@ import { $, uid, esc } from '../core/utils.js';
 import { newWorksheet, migrate, wsName } from '../core/defaults.js';
 import { sanitizeWs } from '../core/sanitize.js';
 import { isTauri, listWorksheets, loadWorksheet, saveWorksheet, getMeta, setMeta } from './storage.js';
+import { invalidateIndex } from '../core/memory.js';
 import { render } from '../views/tabs.js';
 import { closeDlg } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
@@ -137,6 +138,7 @@ function adoptWsFile(st) {
     }
     state.S = st;
     saveNow().then(function () {
+      invalidateIndex();
       render();
       updateBrand();
       closeDlg('#dlgFile');
@@ -165,6 +167,7 @@ function importBundle(b) {
     state.S = (await loadWorksheetMigrated(ws[0].id)) || state.S;
     state.curTab = 'summary';
     await saveNow();
+    invalidateIndex();
     render();
     updateBrand();
     closeDlg('#dlgFile');

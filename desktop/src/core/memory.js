@@ -62,8 +62,15 @@ export function extractChunks(ws) {
 /* ---------- index ---------- */
 
 let index = [];
+let builtAt = 0;
+const CACHE_MS = 15000;
 
-export async function rebuildIndex() {
+// The corpus excludes the live worksheet (callers pass excludeWsId), so it
+// only changes when OTHER worksheets change — rare. Cache the build for a
+// short TTL instead of re-reading every worksheet on each input pause;
+// callers that mutate the corpus (delete/import) call invalidateIndex().
+export async function rebuildIndex(force) {
+  if (!force && Date.now() - builtAt < CACHE_MS) return;
   try {
     const ix = await listWorksheets();
     const all = [];
@@ -72,8 +79,11 @@ export async function rebuildIndex() {
       if (ws) all.push.apply(all, extractChunks(ws));
     }
     index = all;
+    builtAt = Date.now();
   } catch (e) { /* keep the previous index on failure */ }
 }
+
+export function invalidateIndex() { builtAt = 0; }
 
 /* ---------- scoring ---------- */
 

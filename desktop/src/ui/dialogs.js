@@ -13,6 +13,7 @@ import {
 import { openDlg, closeDlg } from './modal.js';
 import { render } from '../views/tabs.js';
 import { openHistory } from '../views/history.js';
+import { invalidateIndex } from '../core/memory.js';
 import { toast } from './toast.js';
 
 /* ---------- style prefs ---------- */
@@ -152,6 +153,7 @@ export function wireDialogs() {
       const { purgeVault } = await import('../core/vault.js');
       await purgeVault(d);
       await deleteWorksheet(d);
+      invalidateIndex();
       if (d === state.S.id) {
         const ix = await listWorksheets();
         state.S = ix.length ? (await loadWorksheetMigrated(ix[0].id)) : newWorksheet(state.myDefaults);

@@ -31,6 +31,17 @@ export function micBtn(path) {
 /* ---------- wiring ---------- */
 
 export function wireDictation() {
+  // Model-load feedback: the worker emits a 'load' phase before the first
+  // (only) context load, which can take a few seconds.
+  if (isTauri) {
+    listen('dictate-progress', function (e) {
+      const d = e.payload || {};
+      if (d.phase === 'load' && d.pct === 0) {
+        toast('Loading speech model — first transcription takes a few seconds');
+      }
+    }).catch(function () { /* events unavailable — mic flow still works */ });
+  }
+
   // Track the last editable the user focused — the hotkey's default target.
   // Path only: elements go stale across re-renders, paths don't.
   document.addEventListener('focusin', function (e) {

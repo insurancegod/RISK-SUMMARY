@@ -202,7 +202,10 @@ async function cmdFlow() {
   });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('.tab');
-  await page.click('.tab[data-tab="summary"]');   // reload restored the rerate tab
+  // flip mode was toggled on in step 7 — it must survive the reload
+  await page.click('.tab[data-tab="rerate"]');
+  check('flip mode persists across reload', (await page.locator('.flipstrip').count()) > 0);
+  await page.click('.tab[data-tab="summary"]');
   await page.waitForTimeout(700);   // let the memory index build
 
   // POSITIVE: typing into the Exposures field suggests from the seeded corpus
@@ -308,6 +311,7 @@ async function cmdFlow() {
   // 10. Vault — desktop-only (SQLite + filesystem); button hidden in browser mode
   const vaultHidden = !(await page.locator('#btnVault').isVisible());
   check('vault button hidden in browser mode', vaultHidden);
+  check('desktop-only note explains hidden vault/history', await page.locator('#desktopOnlyNote').isVisible());
 
   // 11. Dictation — UI presence + graceful browser-mode behavior.
   // Headless Chrome has no mic; the audio/transcription path is covered by

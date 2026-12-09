@@ -204,7 +204,13 @@ export async function openVault() {
 export function wireVault() {
   const btn = $('#btnVault');
   if (!btn) return;
-  if (!isTauri) { btn.classList.add('hide'); return; }
+  if (!isTauri) {
+    // Hidden, not missing: one line tells browser users why (plan F4).
+    btn.classList.add('hide');
+    const note = $('#desktopOnlyNote');
+    if (note) note.classList.remove('hide');
+    return;
+  }
   btn.addEventListener('click', function () { openVault(); });
 
   // drag & drop anywhere on the window attaches to the current worksheet

@@ -143,7 +143,10 @@ export function wireActionClicks() {
         toast('Scenario applied: ' + sc.name);
       },
       chipDel: function () { if (r.scenarios) r.scenarios.splice(i, 1); },
-      chipFlip: function () { state.flip = !state.flip; },
+      chipFlip: function () {
+        state.flip = !state.flip;
+        setMeta('flip', state.flip ? '1' : '');   // the strip survives reloads
+      },
       // Print the flip-strip as a one-page table (plan F5 export v1):
       // same print pipeline as the PDF dialog, minimal custom scope.
       chipPrint: function () {

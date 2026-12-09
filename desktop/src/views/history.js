@@ -4,7 +4,7 @@
 
 import { state, saveNow, updateBrand } from '../core/state.js';
 import { esc } from '../core/utils.js';
-import { wsName } from '../core/defaults.js';
+import { wsName, migrate } from '../core/defaults.js';
 import { historyList, historyGet, historyCheckpoint } from '../io/storage.js';
 import { diffWorksheets } from '../core/diff.js';
 import { render } from './tabs.js';
@@ -131,7 +131,7 @@ function ensureDlg() {
       const raw = await historyGet(+c.dataset.hcopy);
       if (!raw) return;
       let ws;
-      try { ws = JSON.parse(raw); } catch (e2) { toast('Snapshot could not be parsed'); return; }
+      try { ws = migrate(JSON.parse(raw)); } catch (e2) { toast('Snapshot could not be parsed'); return; }
       ws.id = uid();
       ws.created = Date.now();
       ws.updated = Date.now();
