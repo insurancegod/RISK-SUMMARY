@@ -4,6 +4,7 @@
 
 import { state, saveNow, updateBrand } from '../core/state.js';
 import { esc } from '../core/utils.js';
+import { wsName } from '../core/defaults.js';
 import { historyList, historyGet, historyCheckpoint } from '../io/storage.js';
 import { diffWorksheets } from '../core/diff.js';
 import { render } from './tabs.js';
@@ -63,14 +64,33 @@ async function showDiff(oldId, newId) {
 async function refresh() {
   const list = await historyList(state.S.id);
   const box = dlg.querySelector('#histList');
-  box.innerHTML = list.length ? list.map(function (e, i) {
+  let parentRow = '';
+  // Renewal pairing: with a link set, offer a diff against the parent
+  // account's latest snapshot — the "vs last year" lens.
+  if (state.S.renewal_of) {
+    try {
+      const psnaps = await historyList(state.S.renewal_of);
+      if (psnaps.length) {
+        const raw = await historyGet(psnaps[0].id);
+        const pws = raw ? JSON.parse(raw) : null;
+        if (pws) {
+          parentRow = '<div class="histrow"><span class="hlabel">Renewal of <b>' + esc(wsName(pws)) +
+            '</b> — latest snapshot ' + fmtDate(psnaps[0].created) + '</span>' +
+            '<button class="btn small" data-hren="1">Diff vs last year</button></div>';
+        }
+      } else {
+        parentRow = '<div class="histrow"><span class="hlabel note">Linked to a renewal parent, but it has no snapshots yet.</span></div>';
+      }
+    } catch (e) { /* pairing is best-effort */ }
+  }
+  box.innerHTML = parentRow + (list.length ? list.map(function (e, i) {
     return '<div class="histrow"><span class="hdate">' + fmtDate(e.created) + '</span>' +
       '<span class="hlabel">' + (e.label ? esc(e.label) : 'automatic') + '</span>' +
       (i < list.length - 1
         ? '<button class="btn small" data-hdiff="' + e.id + '" data-hprev="' + list[i + 1].id + '">Diff vs previous</button>'
         : '<span class="hlabel">oldest</span>') +
       '<button class="btn small ghost" data-hcopy="' + e.id + '">Open as copy</button></div>';
-  }).join('') : '<p class="note">No snapshots yet. Snapshots are saved automatically as you work (about every 15 minutes), or use Checkpoint now.</p>';
+  }).join('') : '<p class="note">No snapshots yet. Snapshots are saved automatically as you work (about every 15 minutes), or use Checkpoint now.</p>');
   return list;
 }
 
@@ -95,6 +115,17 @@ function ensureDlg() {
   dlg.addEventListener('click', async function (e) {
     const d1 = e.target.closest('[data-hdiff]');
     if (d1) { showDiff(+d1.dataset.hprev, +d1.dataset.hdiff); return; }
+    if (e.target.closest('[data-hren]')) {
+      const pid = state.S.renewal_of;
+      if (!pid) return;
+      const psnaps = await historyList(pid);
+      if (!psnaps.length) { toast('Renewal parent has no snapshots yet'); return; }
+      const raw = await historyGet(psnaps[0].id);
+      let pws;
+      try { pws = JSON.parse(raw); } catch (e2) { toast('Parent snapshot could not be parsed'); return; }
+      dlg.querySelector('#histDiff').innerHTML = renderDiffHtml(diffWorksheets(pws, state.S));
+      return;
+    }
     const c = e.target.closest('[data-hcopy]');
     if (c) {
       const raw = await historyGet(+c.dataset.hcopy);

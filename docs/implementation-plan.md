@@ -1,6 +1,16 @@
 # Risk Summary v2 — Implementation Plan: Five Features
 
-Status: COMPLETE — all five features shipped (commits ac478d7 … HEAD).
+Status: COMPLETE — all five features shipped (commits ac478d7 … HEAD), plus
+a completion audit that closed three plan items missed in the first pass:
+the F5 "Print scenario table" button (custom object scope through
+`buildHtml`/`preparePrint`), the F4 `attachment_ids` reference list on the
+worksheet JSON, and the F2 `renewal_of` pairing ("Mark as renewal of…"
+picker + "Diff vs last year" against the parent's latest snapshot). One
+deliberate deviation: Book Memory indexes through the storage API
+(`listWorksheets`/`loadWorksheet`) with in-memory scoring instead of SQLite
+FTS5 — identical UX in both storage modes, and the plan's own fallback
+guidance sanctioned the lighter path; the binding scope allowlist is
+unchanged and still driver-tested.
 Scenario Chips, Book Memory, Time Machine and Loss Run Vault landed first;
 On-Device Dictation (Feature 1) completed last with Option A from its spike
 (whisper-rs / whisper.cpp — builds clean on macOS, ~25 s incremental; the

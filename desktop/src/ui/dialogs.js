@@ -2,7 +2,7 @@
 // folder ops in browser mode) and the Style dialog (font/density prefs).
 
 import { $, $$, esc } from '../core/utils.js';
-import { state, saveNow, updateBrand } from '../core/state.js';
+import { state, saveNow, updateBrand, changed } from '../core/state.js';
 import { newWorksheet } from '../core/defaults.js';
 import { isTauri, listWorksheets, deleteWorksheet, getMeta, setMeta } from '../io/storage.js';
 import {
@@ -62,16 +62,78 @@ async function renderWsList() {
   }).join('');
 }
 
+/* ---------- renewal pairing (Time Machine) ---------- */
+
+// "Mark as renewal of…" — links this worksheet to a parent account so the
+// history dialog can diff against the parent's latest snapshot ("vs last
+// year"). Without a link, diffs pair against this worksheet's own history.
+async function renderRenewalNote() {
+  const el = $('#renewalNote');
+  if (!el) return;
+  const pid = state.S.renewal_of;
+  if (!pid) { el.textContent = ''; return; }
+  const list = await listWorksheets();
+  const p = list.filter(function (x) { return x.id === pid; })[0];
+  el.textContent = p ? 'Renewal of: ' + p.name : 'Renewal of: (missing worksheet ' + pid + ')';
+}
+
+async function openRenewalPicker() {
+  const list = await listWorksheets();
+  const others = list.filter(function (x) { return x.id !== state.S.id; });
+  const pid = state.S.renewal_of;
+  const parent = pid ? list.filter(function (x) { return x.id === pid; })[0] : null;
+
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML =
+    '<div class="dlg-h"><span>Mark as renewal of…</span><button class="btn ghost" data-close>Close</button></div>' +
+    '<div class="dlg-b" style="max-height:60vh;overflow:auto">' +
+    (parent
+      ? '<div class="histrow"><span class="hlabel">Currently linked to <b>' + esc(parent.name) + '</b></span>' +
+        '<button class="btn small ghost" id="rnClear">Clear link</button></div>'
+      : '') +
+    (others.length
+      ? others.map(function (x) {
+          return '<div class="histrow"><span class="hlabel">' + esc(x.name) + '</span>' +
+            '<button class="btn small" data-rn="' + x.id + '">Link</button></div>';
+        }).join('')
+      : '<p class="note">No other worksheets to link to yet.</p>') +
+    '<p class="note">Linking lets the History dialog show this year vs. the parent account’s latest snapshot.</p></div>';
+  document.body.appendChild(dlg);
+  dlg.querySelector('[data-close]').addEventListener('click', function () { dlg.remove(); });
+  dlg.addEventListener('click', async function (e) {
+    if (e.target.closest('#rnClear')) {
+      state.S.renewal_of = '';
+      changed();
+      dlg.remove();
+      await renderRenewalNote();
+      toast('Renewal link cleared');
+      return;
+    }
+    const b = e.target.closest('[data-rn]');
+    if (!b) return;
+    state.S.renewal_of = b.dataset.rn;
+    changed();
+    const p = list.filter(function (x) { return x.id === b.dataset.rn; })[0];
+    dlg.remove();
+    await renderRenewalNote();
+    toast('Marked as renewal of ' + (p ? p.name : b.dataset.rn));
+  });
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+
 /* ---------- wiring ---------- */
 
 export function wireDialogs() {
   wirePrefs();
   wireFileInput();
 
-  $('#btnFile').addEventListener('click', function () {
+  $('#btnFile').addEventListener('click', async function () {
     renderWsList();
+    renderRenewalNote();
     openDlg('#dlgFile');
   });
+
+  $('#btnRenewal').addEventListener('click', openRenewalPicker);
 
   $('#wslist').addEventListener('click', async function (e) {
     const o = e.target.dataset.wsOpen, d = e.target.dataset.wsDel;

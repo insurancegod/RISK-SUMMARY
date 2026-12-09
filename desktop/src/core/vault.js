@@ -5,7 +5,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import * as pdfjsLib from 'pdfjs-dist';
-import { state } from './state.js';
+import { state, changed } from './state.js';
 import { $, esc, uid } from './utils.js';
 import { isTauri } from '../io/storage.js';
 import { toast } from '../ui/toast.js';
@@ -45,6 +45,10 @@ export async function attachFile(file) {
       bytes: Array.from(bytes)
     });
   } catch (e) { toast('Could not save attachment: ' + e); return; }
+  // Exports carry the reference list (the files themselves stay local).
+  if (!Array.isArray(state.S.attachment_ids)) state.S.attachment_ids = [];
+  state.S.attachment_ids.push(attId);
+  changed();
   toast('Attached ' + file.name);
   // index text in the background
   try {
@@ -92,6 +96,10 @@ function ensureVaultDlg() {
       if (!confirm('Remove this attachment?')) return;
       await invoke('attachment_delete', { attId: del.dataset.vdel }).catch(function () { });
       delete docCache[del.dataset.vdel];
+      if (Array.isArray(state.S.attachment_ids)) {
+        state.S.attachment_ids = state.S.attachment_ids.filter(function (x) { return x !== del.dataset.vdel; });
+        changed();
+      }
       refreshList();
       return;
     }

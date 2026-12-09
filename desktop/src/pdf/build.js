@@ -193,6 +193,12 @@ export function pdfCss() {
 
 export function buildHtml(scope, skip) {
   tid = 0;
+  // Minimal custom scope (plan: scenario-table print / any prebuilt block):
+  // {title, html} renders one fixed-layout sheet with the account name in
+  // the header and the caller's print-ready HTML below it.
+  if (scope && typeof scope === 'object' && scope.html != null) {
+    return sheetHead(scope.title || 'Comparison', true) + scope.html;
+  }
   var tabs = scope === 'all' ? TABS.map(function (t) { return t[0]; }) : [state.curTab], h = '', first = true;
   tabs.forEach(function (k) {
     var x;

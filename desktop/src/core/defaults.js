@@ -66,6 +66,8 @@ export function newWorksheet(myDefaults) {
       { id: uid(), type: 'rich', title: 'Pricing notes', html: '' }
     ],
     rerate: rr,
+    renewal_of: '',      // optional worksheet id this account renews (Time Machine pairing)
+    attachment_ids: [],  // Loss Run Vault references (files live outside the JSON)
     sheets: {
       pricing: table(['Layer', 'Limit', 'Excess of', 'Carrier', 'Premium', 'Notes'], [['Lead', '', '', '', '', ''], ['', '', '', '', '', '']]),
       schedule: table(['Coverage', 'Carrier', 'Policy period', 'Limits', 'Premium', 'Notes'], [['General liability', '', '', '', '', ''], ['Auto liability', '', '', '', '', ''], ['Employers liability', '', '', '', '', '']]),
@@ -88,6 +90,8 @@ export function migrate(st) {
   ['pricing', 'schedule', 'auto', 'losses', 'named'].forEach(function (k) { if (!st.sheets[k]) st.sheets[k] = d.sheets[k]; });
   var r = st.rerate, dr = d.rerate;
   Object.keys(dr).forEach(function (k) { if (r[k] === undefined) r[k] = dr[k]; });
+  if (st.renewal_of === undefined) st.renewal_of = '';
+  if (!Array.isArray(st.attachment_ids)) st.attachment_ids = [];
   if (!st.id) st.id = uid();
   return st;
 }

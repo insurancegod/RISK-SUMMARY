@@ -168,6 +168,16 @@ async function cmdFlow() {
   const strip = await page.locator('.flipstrip').textContent();
   check('flip mode lists scenario prices', strip.includes('$165,200'), strip.slice(0, 60));
 
+  // print scenario table: custom-scope print pipeline (window.print() is a
+  // no-op headless; assert the print host got the composed table)
+  await page.click('[data-act="chipPrint"]');
+  await page.waitForFunction(() => {
+    const p = document.getElementById('printArea');
+    return p && p.innerHTML.includes('Scenario comparison');
+  }, { timeout: 5000 });
+  const printTxt = await page.evaluate(() => document.getElementById('printArea').textContent);
+  check('scenario table print scope built', printTxt.includes('$165,200'), printTxt.slice(0, 60));
+
   // 8. Book Memory — seeded corpus + STRICT scope tests
   // Seed a second worksheet with in-scope content (SIC + exposures) directly
   // into localStorage (web mode), then reload so the index picks it up.
@@ -235,6 +245,27 @@ async function cmdFlow() {
     return el && el.innerText.trim() === '5411 Grocery stores';
   }, { timeout: 3000 });
   check('SIC suggestion inserts on Tab', true);
+
+  // 8b. Worksheet carries the vault reference list (plan F4)
+  const hasAttField = await page.evaluate(() => Array.isArray(RS.state.attachment_ids));
+  check('worksheet carries attachment_ids reference list', hasAttField);
+
+  // 8c. Renewal pairing (Time Machine link) via the File dialog picker
+  await page.click('#btnFile');
+  await page.waitForSelector('#dlgFile[open]');
+  await page.click('#btnRenewal');
+  await page.waitForSelector('[data-rn="seedacct"]');
+  await page.click('[data-rn="seedacct"]');
+  await page.waitForFunction(() => RS.state.renewal_of === 'seedacct', { timeout: 3000 });
+  check('renewal link set via picker', true);
+  await page.click('#btnRenewal');
+  await page.waitForSelector('#rnClear');
+  const noteTxt = await page.locator('#renewalNote').textContent();
+  check('renewal note shows parent name', noteTxt.includes('Seeded Co.'), noteTxt);
+  await page.click('#rnClear');
+  await page.waitForFunction(() => RS.state.renewal_of === '', { timeout: 3000 });
+  check('renewal link cleared', true);
+  await page.click('#dlgFile [data-close]');
 
   // 9. Time Machine — structural diff engine (pure JS, testable in web mode)
   const diffOut = await page.evaluate(async () => {

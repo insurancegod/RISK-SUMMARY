@@ -39,7 +39,7 @@ Releases: push a `v*` tag → `.github/workflows/release.yml` builds Win/macOS/L
 
 ### Data model — the worksheet JSON
 
-The entire app state is one JSON object (`state.S`): `{v, id, created, updated, header[], sections[], rerate{}, sheets{pricing,schedule,auto,losses,named}}`. Sections have `type: rich | losses | twocol | kv | table`. Every editable element is addressed by a **string path** (`"sections.0.groups.1.rows.2.html"`) and carries a unique `id` for structural refs (selected factor/ILF/limit, table columns). `migrate()` (core/defaults.js) fills missing keys from `newWorksheet(null)` on load — keep it working so old JSON files open.
+The entire app state is one JSON object (`state.S`): `{v, id, created, updated, header[], sections[], rerate{}, renewal_of, attachment_ids[], sheets{pricing,schedule,auto,losses,named}}`. `renewal_of` pairs a worksheet with a parent account for the Time Machine "vs last year" diff; `attachment_ids` is the Loss Run Vault reference list (files live outside the JSON). Sections have `type: rich | losses | twocol | kv | table`. Every editable element is addressed by a **string path** (`"sections.0.groups.1.rows.2.html"`) and carries a unique `id` for structural refs (selected factor/ILF/limit, table columns). `migrate()` (core/defaults.js) fills missing keys from `newWorksheet(null)` on load — keep it working so old JSON files open.
 
 ### Frontend conventions (vanilla ES modules, no framework)
 

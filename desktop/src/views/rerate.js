@@ -38,6 +38,7 @@ export function renderRerate() {
       h += '<div class="fs" data-act="chipApply" data-i="' + si + '" title="Apply this scenario"><div class="fn">' + esc(sc.name) + '</div><div class="fp" data-out="flip.' + sc.id + '"></div></div>';
     });
     h += '</div>';
+    h += '<div class="inline" style="margin-top:6px"><button class="btn small" data-act="chipPrint" title="Print all scenario prices side by side">Print scenario table</button></div>';
   }
   // CGL premium
   h += '<div class="card"><div class="card-h gray"><span class="title">CGL premium</span></div><div class="card-b"><div class="inline"><label><input class="cell txt" style="width:15em" data-val="rerate.primaryLabel" value="' + esc(r.primaryLabel) + '" aria-label="Primary label"></label><label>$' + numIn('rerate.primary', r.primary, 'big', 'Primary CGL premium', true) + '</label></div></div></div>';
@@ -128,4 +129,24 @@ export function recalc() {
       if (e2) e2.textContent = res2.sel == null ? '—' : money(res2.sel);
     });
   }
+}
+
+// Print-ready scenario comparison table (plan F5 export v1): every saved
+// scenario priced against the CURRENT account facts. Consumed by the
+// chipPrint action via preparePrint's custom object scope.
+export function scenarioTableHtml() {
+  const r = state.S.rerate;
+  const rows = (r.scenarios || []).map(function (sc) {
+    const res = calc(scenarioSetup(r, sc));
+    const I = (r.ilfs || []).filter(function (x) { return x.id === sc.selIlf; })[0]
+      || r.ilfs[findById(r.ilfs, r.selIlf)];
+    const price = res.sel == null ? '—' : money(res.sel);
+    return '<tr><td>' + esc(sc.name) + '</td><td>' + esc(I ? I.label : '—') +
+      '</td><td class="num">' + price + '</td></tr>';
+  }).join('');
+  return '<div class="blk tb" data-keep="1"><table class="pt">' +
+    '<tr><th>Scenario</th><th>Selected ILF</th><th class="num">Technical price</th></tr>' +
+    rows + '</table></div>' +
+    '<p class="muted">All scenarios priced against current account facts — ' +
+    new Date().toLocaleDateString() + '.</p>';
 }

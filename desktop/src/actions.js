@@ -7,6 +7,8 @@ import { FACTORY_RERATE, table, yrs } from './core/defaults.js';
 import { scenarioSetup } from './core/calc.js';
 import { snapshot, popSnapshot } from './core/undo.js';
 import { render } from './views/tabs.js';
+import { scenarioTableHtml } from './views/rerate.js';
+import { preparePrint } from './pdf/print.js';
 import { toast } from './ui/toast.js';
 import { setMeta } from './io/storage.js';
 
@@ -142,6 +144,20 @@ export function wireActionClicks() {
       },
       chipDel: function () { if (r.scenarios) r.scenarios.splice(i, 1); },
       chipFlip: function () { state.flip = !state.flip; },
+      // Print the flip-strip as a one-page table (plan F5 export v1):
+      // same print pipeline as the PDF dialog, minimal custom scope.
+      chipPrint: function () {
+        preparePrint({ title: 'Scenario comparison', html: scenarioTableHtml() }, true, 'letter');
+        document.body.classList.add('printing');
+        var off = function () {
+          document.body.classList.remove('printing');
+          window.removeEventListener('afterprint', off);
+        };
+        window.addEventListener('afterprint', off);
+        try { window.print(); } catch (e) { /* headless / blocked — table is built */ }
+        off();
+        return false;   // no state change — skip the undo snapshot
+      },
       autoApply: function () {
         var t = S.sheets.auto, cc = t.cols.filter(function (c) { return /class/i.test(c.label); })[0];
         if (!cc) { alert('Add a column named Class first.'); return false; }
