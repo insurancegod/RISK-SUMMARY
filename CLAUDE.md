@@ -25,7 +25,12 @@ cd src-tauri && cargo check            # Rust compile check
 python3 app/build.py                   # regenerates risk-summary.html by inlining app/* + vendor/*
 ```
 
-No linter or JS test runner is configured. Rust needs rustc ≥ 1.94 (tauri-plugin-dialog); machine is on 1.100 via rustup.
+No linter or JS unit tests. The smoke-test suite is the skill driver:
+`cd desktop && node .claude/skills/run-risk-summary/driver.mjs flow` — drives
+the real UI headless (Playwright + Chrome against vite :1420) and verifies
+load-example, re-rate math, live recalc, persistence, and PDF export. See
+`desktop/.claude/skills/run-risk-summary/SKILL.md`. Rust needs rustc ≥ 1.94
+(tauri-plugin-dialog); machine is on 1.100 via rustup.
 
 Releases: push a `v*` tag → `.github/workflows/release.yml` builds Win/macOS/Linux and attaches installers to a **draft** GitHub release.
 

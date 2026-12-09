@@ -11,7 +11,8 @@ import { recalc, renderRerate } from '../views/rerate.js';
 import { toast } from './toast.js';
 
 function setP(path, v) {
-  const ks = path.split('.'), o = state.S;
+  const ks = path.split('.');
+  let o = state.S;
   for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
   o[ks[ks.length - 1]] = v;
 }

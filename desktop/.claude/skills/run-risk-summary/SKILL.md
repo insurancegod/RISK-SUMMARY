@@ -1,0 +1,105 @@
+---
+name: run-risk-summary
+description: Build, run, screenshot, and smoke-test the Risk Summary Tauri desktop app (casualty underwriting worksheets). Use when asked to run, start, test, screenshot, or verify the risk-summary app or its re-rate/PDF features.
+---
+
+# Run: Risk Summary (Tauri desktop app)
+
+Offline risk-summary worksheets for casualty underwriters. Tauri v2 + vanilla
+JS frontend + SQLite. Two surfaces, one driver:
+
+- **Web mode** (the automation harness): the identical frontend served by
+  vite at `:1420`, driven headless with Playwright + installed Chrome.
+  Full DOM control, screenshots, downloads, `window.RS` eval.
+- **Native window** (visual check only): the Tauri app itself. WKWebView has
+  no remote debugging, so the native app can be screenshotted but not
+  driven — automate through web mode, verify the native shell with
+  `desktop-shot`.
+
+Driver: `.claude/skills/run-risk-summary/driver.mjs` (paths below are
+relative to `desktop/`). Run everything from `desktop/`.
+
+## Prerequisites
+
+- Node 18+, Rust ≥ 1.94 (`rustup update stable` if older), Xcode CLT
+- Google Chrome installed (Playwright uses `channel: 'chrome'`; nothing is downloaded)
+- `npm install` in `desktop/` (pulls playwright as a devDependency)
+
+## Build
+
+```bash
+npm run build                          # vite production build (~1s)
+cd src-tauri && cargo check            # Rust compile check
+cd .. && npm run tauri build --debug --bundles app   # fast full-bundle verification
+```
+
+## Run (agent path) — the driver
+
+```bash
+node .claude/skills/run-risk-summary/driver.mjs flow        # full smoke test, ~30s
+node .claude/skills/run-risk-summary/driver.mjs shot /tmp/rs.png
+node .claude/skills/run-risk-summary/driver.mjs eval "RS.TABS.length"
+node .claude/skills/run-risk-summary/driver.mjs desktop-shot /tmp/rs-native.png
+```
+
+- `flow` runs the real user journey and prints one PASS/FAIL line per step
+  (exit 0 = all pass): load example via the File dialog → assert summary
+  renders → re-rate headline math ($85,200 from factory factors) → live
+  recalc on edit → persistence across reload → PDF export downloads a real
+  `%PDF` file. Screenshots land in `/tmp/rs-flow-*.png`; PDF in
+  `/tmp/rs-flow-export.pdf`.
+- The driver auto-starts `npm run dev` if nothing serves `:1420`.
+- `shot`/`eval` open a **fresh browser profile** — empty localStorage, so
+  the app boots with a blank worksheet. `eval` runs against `window.RS`
+  (the app's public surface: `RS.state`, `RS.calc`, `RS.render`, ...).
+- `desktop-shot` raises the native window (if running) and captures exactly
+  its bounds via osascript + `screencapture -R`, clipped to the screen.
+  Exits 1 with a hint if the app isn't running. macOS only.
+
+## Run (human path)
+
+```bash
+npm run tauri dev    # native window with hot reload; close the window to stop
+npm run dev          # frontend-only at http://localhost:1420 (localStorage mode)
+```
+
+## Test
+
+No JS unit tests. The driver's `flow` **is** the test suite. Legacy
+Playwright tests in `../test/` target the old single-file web build and
+don't run here.
+
+## Gotchas
+
+- **Silent handler failures lose data.** Input handlers write into state via
+  string paths; if one throws, the DOM still shows typed text but nothing
+  reaches state or SQLite. The driver's `pageerror` listener surfaces these
+  as `PAGE ERROR:` lines — treat any as a hard failure. (A real instance:
+  a `const`-reassignment in `ui/inputs.js setP()` silently discarded all
+  typing until the driver caught it.)
+- **Web mode and desktop mode are separate storage.** Headless Chrome uses
+  per-profile localStorage; the desktop app uses SQLite at
+  `~/Library/Application Support/com.risksummary.desktop/risk-summary.db`.
+  Driving web mode never touches the user's desktop worksheets.
+- **PDF export doesn't auto-download.** The app renders a "Download PDF"
+  anchor into `#pdfOut` after building; the driver clicks it and captures
+  the `download` event. Don't wait for a download without clicking.
+- **Port 1420 is strict.** A leftover standalone `npm run dev` blocks
+  `tauri dev` with `error when starting dev server`. Free it with
+  `lsof -ti :1420 | xargs kill`.
+- **Fresh worksheets show red tab dots** on Re-rate/Pricing/Schedule/Auto
+  because factory defaults count as "data". Not a bug.
+- **jspdf must stay ≥ 4.2.1** (security advisories affect ≤ 4.2.0).
+- The native app cannot be clicked/typed into programmatically (WKWebView,
+  no CDP). UI changes are verified in web mode; the native window is a
+  rendering check only.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `tauri dev`: `error when starting dev server` | Port 1420 busy: `lsof -ti :1420 \| xargs kill` |
+| `desktop-shot`: "Native app is not running" | `npm run tauri dev` first |
+| `flow` PDF step times out | Look for `PAGE ERROR:` lines above it — html2canvas/jsPDF failures surface there, not in the dialog |
+| Playwright `channel: 'chrome'` launch error | Google Chrome not installed; install it or point `executablePath` at a Chromium build |
+| Rust: `requires rustc 1.94` | `rustup update stable` |

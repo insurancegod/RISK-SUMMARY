@@ -1,0 +1,183 @@
+#!/usr/bin/env node
+// Driver for the Risk Summary desktop app.
+//
+// Two surfaces:
+//   1. Web mode (primary harness): the same frontend served by vite at
+//      :1420, driven headless via Playwright + the installed Chrome.
+//      Full DOM control, screenshots, downloads, window.RS eval.
+//   2. Native window (visual check): raises the Tauri app window if it is
+//      running and captures it with screencapture.
+//
+// Usage:
+//   node driver.mjs shot <file.png>            screenshot the web-mode app
+//   node driver.mjs flow                        full user-journey smoke test
+//   node driver.mjs eval "<js expr>"            evaluate against window.RS
+//   node driver.mjs desktop-shot <file.png>     capture the native Tauri window
+//
+// Exit code 0 = success. `flow` prints one PASS/FAIL line per step.
+
+import { chromium } from 'playwright';
+import { execSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+
+const URL = 'http://localhost:1420/';
+const SHOT_VP = { width: 1280, height: 900 };
+
+/* ---------- helpers ---------- */
+
+function sh(cmd) { return execSync(cmd, { encoding: 'utf8' }).trim(); }
+
+async function serverUp() {
+  try {
+    const r = await fetch(URL, { signal: AbortSignal.timeout(1500) });
+    return r.ok;
+  } catch { return false; }
+}
+
+// Start `npm run dev` if nothing is serving :1420 yet.
+async function ensureServer() {
+  if (await serverUp()) return;
+  const log = spawn('npm', ['run', 'dev'], {
+    cwd: new URL('../../..', import.meta.url).pathname,
+    detached: true, stdio: 'ignore'
+  });
+  log.unref();
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 500));
+    if (await serverUp()) return;
+  }
+  throw new Error('vite dev server did not come up on :1420 (see /tmp/rs-vite.log)');
+}
+
+async function openPage() {
+  await ensureServer();
+  const browser = await chromium.launch({ channel: 'chrome' });
+  const context = await browser.newContext({ viewport: SHOT_VP, acceptDownloads: true });
+  const page = await context.newPage();
+  page.on('pageerror', e => console.error('PAGE ERROR:', e.message));
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.tab');
+  return { browser, context, page };
+}
+
+let failures = 0;
+function check(name, ok, detail) {
+  console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail ? '  — ' + detail : ''));
+  if (!ok) failures++;
+}
+
+/* ---------- subcommands ---------- */
+
+async function cmdShot(file) {
+  const { browser, page } = await openPage();
+  await page.screenshot({ path: file, fullPage: false });
+  await browser.close();
+  console.log('wrote ' + file);
+}
+
+async function cmdEval(expr) {
+  const { browser, page } = await openPage();
+  const v = await page.evaluate(expr);
+  console.log(typeof v === 'object' ? JSON.stringify(v, null, 1) : String(v));
+  await browser.close();
+}
+
+async function cmdFlow() {
+  const { browser, context, page } = await openPage();
+
+  // 1. Load example data through the real UI path (File dialog -> Load example)
+  await page.click('#btnFile');
+  await page.waitForSelector('#dlgFile[open]');
+  await page.click('#btnExample');
+  await page.waitForFunction(() => document.getElementById('brandName').textContent.includes('Sample Retail'));
+  check('load example via File dialog', true);
+
+  // 2. Summary rendered with sections
+  const cards = await page.locator('.card').count();
+  check('summary cards rendered', cards >= 9, cards + ' cards');
+  await page.screenshot({ path: '/tmp/rs-flow-summary.png' });
+
+  // 3. Re-rate math: example sets primary 100,000 / factor 0.20 / auto 2x500 + 30% HNOA / ILF 4.00
+  //    fw=20,000  autoLoad=1,300  wa=21,300  sel=21,300 x 4.00 = $85,200
+  await page.click('.tab[data-tab="rerate"]');
+  await page.waitForSelector('[data-out="sel"]');
+  const sel = await page.locator('[data-out="sel"]').textContent();
+  check('re-rate headline computes', sel.includes('$85,200'), sel.trim());
+  await page.screenshot({ path: '/tmp/rs-flow-rerate.png' });
+
+  // 4. Edit a numeric field and see the headline update live (no reload)
+  //    (200,000 x 0.20 + 1,300) x 4.00 = $165,200
+  await page.fill('input[data-num="rerate.primary"]', '200000');
+  await page.waitForFunction(() => document.querySelector('[data-out="sel"]').textContent.includes('$165,200'));
+  const sel2 = await page.locator('[data-out="sel"]').textContent();
+  check('live recalc on edit', sel2.includes('$165,200'), sel2.trim());
+
+  // 5. Persistence across reload (localStorage in web mode)
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.tab');
+  const brand = await page.locator('#brandName').textContent();
+  check('worksheet persists across reload', brand.includes('Sample Retail'), brand.trim());
+  await page.click('.tab[data-tab="rerate"]');
+  const primaryVal = await page.inputValue('input[data-num="rerate.primary"]');
+  check('edited value persists', primaryVal.replace(/[, ]/g, '') === '200000', primaryVal);
+
+  // 6. PDF export produces a real PDF file via download
+  await page.click('#btnPdf');
+  await page.waitForSelector('#dlgPdf[open]');
+  await page.click('#btnMakePdf');
+  // the app renders a "Download" anchor into #pdfOut once the PDF is built
+  const dlLink = page.locator('#pdfOut a[download]');
+  await dlLink.waitFor({ state: 'visible', timeout: 120000 });
+  const [dl] = await Promise.all([
+    page.waitForEvent('download', { timeout: 30000 }),
+    dlLink.click()
+  ]);
+  const pdfPath = '/tmp/rs-flow-export.pdf';
+  await dl.saveAs(pdfPath);
+  const head = readFileSync(pdfPath).subarray(0, 5).toString();
+  const size = statSync(pdfPath).size;
+  check('PDF download is a real PDF', head === '%PDF-' && size > 20000, head + ', ' + (size / 1024).toFixed(0) + ' KB');
+
+  await browser.close();
+  console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');
+  process.exit(failures ? 1 : 0);
+}
+
+function cmdDesktopShot(file) {
+  let bounds;
+  try {
+    bounds = sh(`osascript -e 'tell application "System Events" to tell (first process whose name contains "risk-summary") to get {position, size} of front window'`);
+  } catch {
+    console.error('Native app is not running. Start it with: cd desktop && npm run tauri dev');
+    process.exit(1);
+  }
+  const [x, y, w, h] = bounds.split(',').map(s => parseInt(s, 10));
+  // clip to screen so screencapture never grabs outside the display
+  const scr = sh(`osascript -e 'tell application "Finder" to get bounds of window of desktop'`).split(', ').map(Number);
+  const sw = scr[2] - scr[0], shh = scr[3] - scr[1];
+  const cx = Math.max(x, scr[0]), cy = Math.max(y, scr[1] + 25);
+  const cw = Math.min(w, scr[0] + sw - cx), ch = Math.min(h, scr[1] + shh - cy);
+  sh(`osascript -e 'tell application "System Events" to tell (first process whose name contains "risk-summary") to set frontmost to true'`);
+  return new Promise(resolve => setTimeout(() => {
+    sh(`screencapture -x -R${cx},${cy},${cw},${ch} "${file}"`);
+    console.log('wrote ' + file + '  (' + cw + 'x' + ch + ' from window at ' + x + ',' + y + ')');
+    resolve();
+  }, 700));
+}
+
+/* ---------- main ---------- */
+
+const [cmd, ...args] = process.argv.slice(2);
+try {
+  if (cmd === 'shot') await cmdShot(args[0]);
+  else if (cmd === 'flow') await cmdFlow();
+  else if (cmd === 'eval') await cmdEval(args[0]);
+  else if (cmd === 'desktop-shot') await cmdDesktopShot(args[0]);
+  else {
+    console.log('usage: driver.mjs <shot|flow|eval|desktop-shot> [args]');
+    process.exit(cmd ? 1 : 0);
+  }
+} catch (e) {
+  console.error('ERROR:', e.message);
+  process.exit(1);
+}
