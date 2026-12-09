@@ -35,7 +35,19 @@ after that transcription is fully offline on any of the three platforms.
 - **Tab badges** — a dot marks sheets that already have data.
 - **Ctrl/Cmd+1–7** switches tabs; the last tab you used reopens after a reload.
 - **Enter moves down** a column in tables (and between account fields); on the last row, Enter adds a new row.
-- **Paste from Excel/CSV** — paste tab-separated values into any table to fill many cells at once.
+- **Spreadsheet-style tables** — column letters across the top, row numbers down
+  the left. Click a cell, drag across cells for a range, click a row number for
+  the whole row, click a letter for the whole column. A floating toolbar offers
+  Copy / move row / move column / clear; Cmd+C copies the selection as an
+  Excel- and Word-friendly table (TSV + HTML on the clipboard at once).
+  Alt+↑/↓ and Alt+←/→ move a selected row/column; Esc clears.
+- **Paste from anywhere, cleaned** — Excel tab-separated blocks, CSV (quoted
+  fields included), and Word/HTML tables all land in the table grid aligned to
+  the columns you see (even after columns are reordered). Prose pasted from PDFs
+  into a text section is re-joined: mid-sentence line wraps and word-splitting
+  hyphens are repaired, blank lines stay paragraphs.
+- **Section reorder by drag** — ⠿ grip on a section header; insertion point is
+  highlighted; Cmd/Ctrl+Z reverses.
 - **Duplicate section** copies a card (with all its content) below itself.
 - **Drag to reorder** — grab the ⠿ grip on any section header and drop it where
   you want the section; the insertion point is highlighted, and Cmd/Ctrl+Z

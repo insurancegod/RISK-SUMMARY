@@ -138,7 +138,7 @@ dialog::backdrop{background:rgba(20,24,32,.35)}
   .rt,td.plain,.kv .v{font-size:16px}
 }
 @media print{
-  .fmtbar,.tools,.addbar,.x,.mic,dialog,.toast,.pbar,.recind,.grip{display:none!important}
+  .fmtbar,.tools,.addbar,.x,.mic,dialog,.toast,.pbar,.recind,.grip,#seltbar,table.grid th.gut,table.grid td.gut{display:none!important}
   .topbar{position:static;box-shadow:none}
   body{background:#fff}
   main{max-width:none;padding:0}
@@ -202,3 +202,16 @@ a.btn{text-decoration:none;display:inline-block;max-width:100%;overflow:hidden;t
 .card.dragging{opacity:.45}
 .card.drop-before{box-shadow:0 -3px 0 0 var(--accent)}
 .card.drop-after{box-shadow:0 3px 0 0 var(--accent)}
+
+/* ---------- table selection (spreadsheet chrome) ---------- */
+table.grid th.gut,table.grid td.gut{background:var(--band);color:var(--muted);font-size:.75em;text-align:center;min-width:28px;width:28px;cursor:pointer;user-select:none;padding:3px 4px}
+table.grid tr.colrow th.gut.colh{cursor:pointer}
+table.grid th.colh:hover,table.grid td.gut.rowh:hover{background:#d8dde5;color:var(--ink)}
+table.grid td.selx{background:#dbe7f3;box-shadow:inset 0 0 0 1px #7aa0c4}
+table.grid td.gut.selx,table.grid th.gut.selx{background:#bcd4ea;color:var(--ink)}
+#seltbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:45;display:flex;gap:6px;align-items:center;background:#1d2430;color:#fff;padding:6px 10px;border-radius:9px;font-size:.82em;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#seltbar .btn{background:#2c3442;border-color:#3c4557;color:#fff;padding:3px 9px}
+#seltbar .btn:hover{background:#3c4557}
+#seltbar .btn:disabled{opacity:.35;cursor:default}
+#seltbar .btn.ghost{background:transparent;border-color:transparent}
+#seltbar.hide{display:none}

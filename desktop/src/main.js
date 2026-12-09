@@ -12,6 +12,7 @@ import { render, setTab, wireTabs, TABS } from './views/tabs.js';
 import { wireSectionDrag } from './views/summary.js';
 import { SHEETS } from './views/sheets.js';
 import { wireInputEvents, wireShortcuts } from './ui/inputs.js';
+import { wireSelection, selInfo } from './ui/selection.js';
 import { wireActionClicks } from './actions.js';
 import { wireFormatBar } from './ui/formatbar.js';
 import { wireModals, openDlg, closeDlg } from './ui/modal.js';
@@ -49,6 +50,7 @@ async function boot() {
   wireTabs();
   wireInputEvents();
   wireShortcuts();
+  wireSelection();
   wireActionClicks();
   wireFormatBar();
   wireModals();
@@ -80,7 +82,8 @@ async function boot() {
     money: money, pct: pct, prefs: function () { return state.prefs; },
     SHEETS: SHEETS, TABS: TABS, esc: esc, findById: findById,
     toast: toast, openDlg: openDlg, closeDlg: closeDlg,
-    fileBase: fileBase, wsName: wsName, isRecording: isRecording
+    fileBase: fileBase, wsName: wsName, isRecording: isRecording,
+    selInfo: selInfo
   };
 }
 

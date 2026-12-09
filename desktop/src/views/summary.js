@@ -110,7 +110,7 @@ function dictPath(s, i) {
 function sectionTools(s, i) {
   const mic = dictPath(s, i);
   return '<span class="tools">' + (mic ? micBtn(mic) : '') +
-    '<button class="btn ghost" data-act="secUp" data-i="' + i + '" title="Move up" aria-label="Move up">Up</button><button class="btn ghost" data-act="secDown" data-i="' + i + '" title="Move down" aria-label="Move down">Down</button><button class="btn ghost" data-act="secDup" data-i="' + i + '" title="Duplicate section" aria-label="Duplicate section">Copy</button><button class="btn ghost danger" data-act="secDel" data-i="' + i + '" aria-label="Remove section">Remove</button></span>';
+    '<button class="btn ghost" data-act="secUp" data-i="' + i + '" title="Move up" aria-label="Move up">Up</button><button class="btn ghost" data-act="secDown" data-i="' + i + '" title="Move down" aria-label="Move down">Down</button><button class="btn ghost" data-act="secDup" data-i="' + i + '" title="Duplicate section" aria-label="Duplicate section">Duplicate</button><button class="btn ghost danger" data-act="secDel" data-i="' + i + '" aria-label="Remove section">Remove</button></span>';
 }
 
 function kvHtml(rows, path, one, mic) {

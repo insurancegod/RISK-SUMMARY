@@ -58,15 +58,77 @@ export function wireInputEvents() {
 
   /* ---------- paste ---------- */
 
-  function pasteIntoTable(cell, text) {
+  // Word/Excel HTML table -> grid of strings (first table wins).
+  function gridFromHtmlTable(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const table = doc.querySelector('table');
+    if (!table) return null;
+    const grid = [];
+    Array.prototype.forEach.call(table.rows, function (tr) {
+      const line = [];
+      Array.prototype.forEach.call(tr.cells, function (td) {
+        line.push((td.textContent || '').replace(/\s+/g, ' ').trim());
+      });
+      grid.push(line);
+    });
+    return grid.filter(function (l) { return l.length; });
+  }
+
+  // CSV (comma or semicolon, quoted fields with embedded separators) -> TSV.
+  function csvToTsv(text) {
+    const delim = (text.split('\n')[0].split(';').length > text.split('\n')[0].split(',').length) ? ';' : ',';
+    const rows = [];
+    let row = [], field = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else quoted = false;
+        } else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === delim) { row.push(field); field = ''; }
+      else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else if (ch !== '\r') field += ch;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.map(function (r) { return r.join('\t'); }).join('\n');
+  }
+
+  // PDF/Word plain-text paste cleanup: re-join lines that were wrapped
+  // mid-sentence (nothing ended the previous line, the next line isn't a
+  // list item), de-hyphenate word splits, keep blank-line paragraphs.
+  function unwrapProse(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+      if (!out.length || line === '') { out.push(line); continue; }
+      const prev = out[out.length - 1];
+      const listStart = /^\s*([-•*·—–]|\d+[.)]|[a-z][.)])\s/.test(line);
+      const prevEnds = /[.!?:…"”]$/.test(prev);
+      const hyphen = /-$/.test(prev) && /^[a-z]/.test(line);
+      if (prev !== '' && !prevEnds && !listStart) {
+        out[out.length - 1] = hyphen ? prev.replace(/-$/, '') + line : prev + ' ' + line;
+      } else out.push(line);
+    }
+    return out.join('\n');
+  }
+
+  function pasteIntoTable(cell, payload) {
     const m = /^(.*\.rows)\.(\d+)\.cells\.(.*)$/.exec(cell.dataset.cell);
     if (!m) return;
     const rows = getP(m[1]);
     const startRow = +m[2], colId = m[3];
-    const grid = text.replace(/^\n|\n$/g, '').split('\n').map(function (line) { return line.split('\t'); });
+    const grid = Array.isArray(payload) ? payload
+      : payload.replace(/^\n|\n$/g, '').split('\n').map(function (line) { return line.split('\t'); });
     const curRow = rows[startRow];
     if (!curRow) return;
-    const colIds = Object.keys(curRow.cells);
+    // Column order must follow the VISIBLE cols array, not the cells-object
+    // key order (they diverge once columns are reordered).
+    const tbl = getP(m[1].replace(/\.rows$/, ''));
+    const colIds = tbl && tbl.cols ? tbl.cols.map(function (c) { return c.id; })
+      : Object.keys(curRow.cells);
     const ci = colIds.indexOf(colId);
     if (ci < 0) return;
     grid.forEach(function (line, dr) {
@@ -96,8 +158,24 @@ export function wireInputEvents() {
     if (!cd) return;
     const t = e.target;
     if (t && t.dataset && t.dataset.cell != null) {
+      // Excel TSV first; then Word/HTML tables; then CSV (commas/semicolons).
+      const html = cd.getData('text/html');
+      if (html && /<t[dh][\s>]/i.test(html)) {
+        const grid = gridFromHtmlTable(html);
+        if (grid && grid.length) { e.preventDefault(); pasteIntoTable(t, grid); return; }
+      }
       const tx = cd.getData('text/plain');
-      if (tx && (tx.indexOf('\t') >= 0 || tx.indexOf('\n') >= 0)) {
+      if (tx && tx.indexOf('\t') >= 0) {          // Excel TSV
+        e.preventDefault();
+        pasteIntoTable(t, tx);
+        return;
+      }
+      if (tx && /[,;]/.test(tx)) {                // CSV (newlines = row breaks)
+        e.preventDefault();
+        pasteIntoTable(t, csvToTsv(tx));
+        return;
+      }
+      if (tx && tx.indexOf('\n') >= 0) {          // multi-line single column
         e.preventDefault();
         pasteIntoTable(t, tx);
         return;
@@ -108,7 +186,7 @@ export function wireInputEvents() {
     const h = cd.getData('text/html'), txt = cd.getData('text/plain');
     e.preventDefault();
     if (h) { document.execCommand('insertHTML', false, sanitize(h)); }
-    else { document.execCommand('insertText', false, txt); }
+    else { document.execCommand('insertText', false, unwrapProse(txt)); }
   });
 
   /* ---------- Enter moves down ---------- */
@@ -139,6 +217,8 @@ export function wireInputEvents() {
       const tr = t.parentNode;
       const rows = Array.prototype.slice.call(tr.parentNode.children);
       const ri = rows.indexOf(tr);
+      // Same child index in the next row = same column (the row gutter is
+      // index 0 of every row, so columns stay aligned).
       const ci = Array.prototype.slice.call(tr.children).indexOf(t);
       const next = rows[ri + 1] && rows[ri + 1].children[ci];
       if (next && next.dataset.cell != null) { next.focus(); selectAll(next); }

@@ -347,6 +347,62 @@ async function cmdFlow() {
   await page.waitForFunction((first) => RS.state.sections[0] && RS.state.sections[0].title === first, t0[0], { timeout: 4000 });
   check('reorder is undoable', true);
 
+  // 13. Table selection, clipboard, moves, paste cleanup
+  await page.click('.tab[data-tab="pricing"]');
+  await page.waitForSelector('table.grid td.plain');
+  await page.click('td.gut[data-gut="1"]');          // row-number gutter = select row
+  await page.waitForSelector('#seltbar:not(.hide)');
+  const selTxt = await page.locator('#seltbar').textContent();
+  check('row gutter selects row + toolbar appears', /Row 2/.test(selTxt), selTxt.slice(0, 40));
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:1420' });
+  await page.evaluate(() => document.execCommand('copy'));
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  check('selected row copies as TSV', clip.split('\n').length === 1 && clip.split('\t').length >= 5, clip.slice(0, 50));
+
+  const rowsBefore = await page.evaluate(() => RS.state.sheets.pricing.rows.map(r => Object.values(r.cells)[0]).join('|'));
+  await page.click('#seltbar [data-sact="rowUp"]');
+  await page.waitForFunction((b) => RS.state.sheets.pricing.rows.map(r => Object.values(r.cells)[0]).join('|') !== b, rowsBefore);
+  check('selected row moves up', true);
+
+  // CSV paste into a table cell (quoted field with an embedded comma)
+  await page.evaluate(() => {
+    const cell = document.querySelector('td.plain[data-cell]');
+    const dt = new DataTransfer();
+    dt.setData('text/plain', 'alpha,beta\n"gamma,inc",delta');
+    cell.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  const csvVals = await page.evaluate(() => {
+    const v = r => Object.values(r.cells);
+    return v(RS.state.sheets.pricing.rows[0]).slice(0, 2).join('/') + '/' +
+           v(RS.state.sheets.pricing.rows[1]).slice(0, 2).join('/');
+  });
+  check('CSV paste into table (quoted fields)', csvVals === 'alpha/beta/gamma,inc/delta', csvVals);
+
+  // column select via letter + move right
+  await page.click('th.colh[data-hcol="0"]');
+  await page.waitForFunction(() => /Column A/.test((document.querySelector('#selLabel') || {}).textContent || ''), { timeout: 3000 });
+  const colsBefore = await page.evaluate(() => RS.state.sheets.pricing.cols.map(c => c.label).join('|'));
+  await page.click('#seltbar [data-sact="colRight"]');
+  await page.waitForFunction((b) => RS.state.sheets.pricing.cols.map(c => c.label).join('|') !== b, colsBefore);
+  check('column letter selects + moves right', true);
+  await page.click('#seltbar [data-sact="clear"]');
+  await page.waitForFunction(() => document.getElementById('seltbar').classList.contains('hide'));
+  check('selection clears', true);
+
+  // PDF-style wrapped plain text pasted into a rich field unwraps to prose
+  await page.click('.tab[data-tab="summary"]');
+  const rich = '[data-rich="sections.0.html"]';
+  await page.click(rich);
+  await page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    const dt = new DataTransfer();
+    dt.setData('text/plain', 'Regional carrier with a\nprivate fleet of forty tractors operating\nacross three states.');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, rich);
+  const richTxt = await page.locator(rich).innerText();
+  check('wrapped PDF paste unwraps to prose', richTxt.includes('a private fleet') && !richTxt.includes('with a\n'), richTxt.slice(0, 60));
+
   await browser.close();
   console.log(failures ? '\n' + failures + ' STEP(S) FAILED' : '\nALL STEPS PASSED');
   process.exit(failures ? 1 : 0);
