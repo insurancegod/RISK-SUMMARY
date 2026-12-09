@@ -78,10 +78,11 @@ function paint() {
   var c0 = Math.min(sel.c0, sel.c1), c1 = Math.max(sel.c0, sel.c1);
   var oneRow = r0 === r1 && c0 === 0 && c1 === t.cols.length - 1;
   var oneCol = c0 === c1 && r0 === 0 && r1 === t.rows.length - 1;
+  var allRows = r0 === 0 && r1 === t.rows.length - 1;
   var oneCell = r0 === r1 && c0 === c1;
   var label = oneCell ? 'Cell R' + (r0 + 1) + ' · ' + colLetter(c0)
     : oneRow ? 'Row ' + (r0 + 1)
-    : oneCol ? 'Column ' + colLetter(c0) + (c1 > c0 ? '–' + colLetter(c1) : '')
+    : allRows ? 'Column ' + colLetter(c0) + (c1 > c0 ? '–' + colLetter(c1) : '')
     : 'R' + (r0 + 1) + '–' + (r1 + 1) + ' · ' + colLetter(c0) + '–' + colLetter(c1);
   if (bar) {
     bar.classList.remove('hide');
@@ -244,8 +245,15 @@ export function wireSelection() {
       var g = tableRefFrom(gut);
       if (!g) return;
       var ri = +gut.dataset.gut;
-      setSel(g.path, ri, 0, e.shiftKey);
-      if (!e.shiftKey) setSel(g.path, ri, g.t.cols.length - 1, true);
+      if (e.shiftKey && anchor && anchor.path === g.path) {
+        // shift+number extends the ROW range
+        sel = { path: g.path, r0: Math.min(anchor.r, ri), c0: 0,
+                r1: Math.max(anchor.r, ri), c1: g.t.cols.length - 1 };
+      } else {
+        setSel(g.path, ri, 0, false);
+        setSel(g.path, ri, g.t.cols.length - 1, true);
+      }
+      paint();
       dragging = true;
       return;
     }
@@ -254,16 +262,22 @@ export function wireSelection() {
       var g2 = tableRefFrom(colh);
       if (!g2) return;
       var ci = +colh.dataset.hcol;
-      setSel(g2.path, 0, ci, e.shiftKey);
-      if (!e.shiftKey) setSel(g2.path, g2.t.rows.length - 1, ci, true);
+      if (e.shiftKey && anchor && anchor.path === g2.path) {
+        // shift+letter extends the COLUMN range, full height
+        sel = { path: g2.path, r0: 0, c0: Math.min(anchor.c, ci),
+                r1: g2.t.rows.length - 1, c1: Math.max(anchor.c, ci) };
+      } else {
+        setSel(g2.path, 0, ci, false);
+        setSel(g2.path, g2.t.rows.length - 1, ci, true);
+      }
+      paint();
       dragging = true;
       return;
     }
     if (td) {
       var co = coordsOfCell(td);
       if (!co) return;
-      var m = /\.rows\.(\d+)\.cells\./.exec(td.dataset.cell);
-      var path = td.dataset.cell.replace(m[0], '');
+      var path = td.dataset.cell.replace(/\.rows\.\d+\.cells\..*$/, '');
       setSel(path, co.r, co.c, e.shiftKey);
       dragging = true;
       return;
@@ -277,8 +291,7 @@ export function wireSelection() {
     if (!td) return;
     var co = coordsOfCell(td);
     if (!co) return;
-    var m = /\.rows\.(\d+)\.cells\./.exec(td.dataset.cell);
-    var path = td.dataset.cell.replace(m[0], '');
+    var path = td.dataset.cell.replace(/\.rows\.\d+\.cells\..*$/, '');
     if (path !== sel.path) return;
     sel.r1 = co.r;
     sel.c1 = co.c;

@@ -136,6 +136,10 @@ export function wireDialogs() {
 
   $('#btnRenewal').addEventListener('click', openRenewalPicker);
 
+  // Style dialog (font + density prefs). The button existed with its dialog
+  // and prefs wiring but nothing opened it — a dead topbar button.
+  $('#btnStyle').addEventListener('click', function () { openDlg('#dlgStyle'); });
+
   $('#wslist').addEventListener('click', async function (e) {
     const o = e.target.dataset.wsOpen, d = e.target.dataset.wsDel;
     if (o) {

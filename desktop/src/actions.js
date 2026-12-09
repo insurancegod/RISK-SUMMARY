@@ -172,8 +172,9 @@ export function wireActionClicks() {
         r.autoClasses.forEach(function (a) { var c = counts[a.label.toLowerCase()]; a.count = c ? c.n : null; if (c) c.used = 1; });
         Object.keys(counts).forEach(function (k) { if (!counts[k].used) r.autoClasses.push({ id: uid(), label: counts[k].label, count: counts[k].n, rate: null }); });
         toast('Counts applied to Re-rate');
-        changed();
-        return false;
+        // No `return false` here: the action completes, so it keeps its undo
+        // snapshot and the dispatcher's changed()+render() (return false is
+        // reserved for mid-way bails, which pop the snapshot).
       }
     };
 

@@ -430,16 +430,221 @@ function cmdDesktopShot(file) {
   }, 700));
 }
 
+async function cmdE2E() {
+  const { browser, context, page } = await openPage();
+  page.on('dialog', d => d.accept().catch(() => {}));
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:1420' });
+
+  // 1. Load example through the real UI path
+  await page.click('#btnFile');
+  await page.waitForSelector('#dlgFile[open]');
+  await page.click('#btnExample');
+  await page.waitForFunction(() => document.getElementById('brandName').textContent.includes('Sample Retail'));
+  check('e2e: load example via File dialog', true);
+
+  // 2. Collapse / expand a card
+  await page.click('.card[data-sec="acct"] .chev');
+  check('e2e: card collapses',
+    await page.locator('.card[data-sec="acct"]').evaluate(el => el.classList.contains('collapsed')));
+  await page.click('.card[data-sec="acct"] .chev');
+
+  // 3. Duplicate -> undo -> remove (confirm auto-accepted)
+  const n0 = await page.evaluate(() => RS.state.sections.length);
+  await page.click('[data-act="secDup"][data-i="0"]');
+  await page.waitForFunction((n) => RS.state.sections.length === n + 1, n0);
+  check('e2e: duplicate section', true);
+  await page.keyboard.press('Meta+z');
+  await page.waitForFunction((n) => RS.state.sections.length === n, n0);
+  check('e2e: duplicate undone', true);
+  await page.click('[data-act="secDel"][data-i="0"]');
+  await page.waitForFunction((n) => RS.state.sections.length === n - 1, n0);
+  check('e2e: section removed via confirm', true);
+
+  // 4. Add an account field and type into it
+  await page.click('[data-act="kvAdd"][data-path="header"]');
+  const hIdx = await page.evaluate(() => RS.state.header.length - 1);
+  const hSel = '[data-txt="header.' + hIdx + '.v"]';
+  await page.click(hSel);
+  await page.type(hSel, 'E2E field value');
+  check('e2e: account field added + typed',
+    await page.evaluate((i) => RS.state.header[i].v === 'E2E field value', hIdx));
+
+  // 5. Rich-text formatting buttons over a selection
+  // (section 0 was deleted in step 3 — find the first rich section now)
+  const richIdx = await page.evaluate(() => RS.state.sections.findIndex(s => s.type === 'rich'));
+  const rich = '[data-rich="sections.' + richIdx + '.html"]';
+  await page.click(rich);
+  await page.type(rich, 'Bold me');
+  await page.keyboard.press('Meta+a');
+  await page.click('[data-cmd="bold"]');
+  check('e2e: bold applies to selection',
+    await page.evaluate((i) => /<(b|strong)>/i.test(RS.state.sections[i].html), richIdx));
+  await page.click('[data-cmd="removeFormat"]');
+  check('e2e: clear formatting',
+    await page.evaluate((i) => !/<(b|strong)>/i.test(RS.state.sections[i].html), richIdx));
+
+  // 6. Re-rate: mutate a factor, reset, save as my defaults
+  await page.click('.tab[data-tab="rerate"]');
+  await page.waitForSelector('[data-num="rerate.factors.0.value"]');
+  await page.fill('[data-num="rerate.factors.0.value"]', '0.99');
+  await page.click('[data-act="rrReset"]');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-num="rerate.factors.0.value"]');
+    return el && el.value !== '0.99';
+  });
+  check('e2e: reset factors', true);
+  await page.click('[data-act="rrSaveDefaults"]');
+  const myDef = await page.evaluate(() => localStorage.getItem('rs.v1.mydefaults'));
+  check('e2e: save setup as my defaults', !!myDef && JSON.parse(myDef).factors.length > 0);
+
+  // 7. Cross-sheet: auto Class cells -> apply counts to re-rate; undoable
+  const autoIds = await page.evaluate(() => {
+    const t = RS.state.sheets.auto;
+    const cc = t.cols.filter(function (c) { return /class/i.test(c.label); })[0];
+    return { cc: cc.id };
+  });
+  await page.click('.tab[data-tab="auto"]');
+  await page.waitForSelector('td.plain[data-cell]');
+  // 'Zeta' is not in the sample's re-rate auto classes, so apply/add and
+  // undo/remove are both observable (unlike a label the sample already has).
+  await page.fill('[data-cell="sheets.auto.rows.0.cells.' + autoIds.cc + '"]', 'Zeta');
+  await page.fill('[data-cell="sheets.auto.rows.1.cells.' + autoIds.cc + '"]', 'Zeta');
+  await page.click('[data-act="autoApply"]');
+  await page.waitForFunction(() => {
+    const a = RS.state.rerate.autoClasses.find(x => x.label === 'Zeta');
+    return a && a.count === 2;
+  });
+  check('e2e: auto counts applied to re-rate', true);
+  await page.keyboard.press('Meta+z');
+  await page.waitForFunction(() => {
+    const a = RS.state.rerate.autoClasses.find(x => x.label === 'Zeta');
+    return !a || a.count !== 2;
+  });
+  check('e2e: auto apply is undoable', true);
+  await page.click('[data-act="autoApply"]');
+  await page.waitForFunction(() => {
+    const a = RS.state.rerate.autoClasses.find(x => x.label === 'Zeta');
+    return a && a.count === 2;
+  });
+
+  // 8. Tables: cell copy, range drag, Alt+row move, Enter nav, column range
+  await page.click('.tab[data-tab="pricing"]');
+  await page.waitForSelector('td.plain[data-cell]');
+  await page.click('td.plain[data-cell]');
+  await page.evaluate(() => document.execCommand('copy'));
+  const cellTxt = await page.evaluate(() => navigator.clipboard.readText());
+  check('e2e: single cell copies', cellTxt.trim() === 'Lead', cellTxt);
+
+  const b0 = await page.locator('td.plain[data-cell]').nth(0).boundingBox();
+  const b2 = await page.locator('td.plain[data-cell]').nth(2).boundingBox();
+  await page.mouse.move(b0.x + 5, b0.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(b2.x + 5, b2.y + 5, { steps: 6 });
+  await page.mouse.up();
+  const rangeLabel = await page.evaluate(() => (document.querySelector('#selLabel') || {}).textContent || '');
+  check('e2e: drag selects a cell range', /A–C/.test(rangeLabel), rangeLabel);
+
+  await page.click('td.gut[data-gut="0"]');
+  const rowVals = await page.evaluate(() => RS.state.sheets.pricing.rows.map(r => Object.values(r.cells)[0]).join('|'));
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.waitForFunction((b) => RS.state.sheets.pricing.rows.map(r => Object.values(r.cells)[0]).join('|') !== b, rowVals);
+  check('e2e: Alt+Down moves selected row', true);
+
+  await page.click('td.plain[data-cell]');
+  await page.keyboard.press('Enter');
+  check('e2e: Enter moves down a row',
+    await page.evaluate(() => {
+      const ae = document.activeElement;
+      return !!(ae && ae.dataset && /rows\.1\.cells\./.test(ae.dataset.cell || ''));
+    }));
+
+  await page.click('th.colh[data-hcol="0"]');
+  await page.click('th.colh[data-hcol="2"]', { modifiers: ['Shift'] });
+  const colLabel = await page.evaluate(() => (document.querySelector('#selLabel') || {}).textContent || '');
+  const colDisabled = await page.locator('#seltbar [data-sact="colLeft"]').isDisabled();
+  check('e2e: shift-click selects column range, moves disabled', /Column A–C/.test(colLabel) && colDisabled, colLabel);
+  await page.click('#seltbar [data-sact="clear"]');
+
+  // 9. Export -> delete -> re-import the same worksheet
+  const curId = await page.evaluate(() => RS.state.id);
+  await page.click('#btnFile');
+  await page.waitForSelector('#dlgFile[open]');
+  await page.click('#btnSaveJson');
+  const dlLink = page.locator('#jsonOut a[download]');
+  await dlLink.waitFor({ state: 'visible', timeout: 15000 });
+  const [dl] = await Promise.all([page.waitForEvent('download'), dlLink.click()]);
+  const wsPath = '/tmp/e2e-ws.json';
+  await dl.saveAs(wsPath);
+  const wsJson = JSON.parse(readFileSync(wsPath, 'utf8'));
+  check('e2e: worksheet JSON export', wsJson.id === curId);
+  await page.click('[data-ws-del="' + curId + '"]');
+  await page.waitForFunction((id) => RS.state.id !== id, curId);
+  check('e2e: worksheet deleted (confirm accepted)', true);
+  await page.evaluate((text) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([text], 'ws.json', { type: 'application/json' }));
+    const input = document.getElementById('fileIn');
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, readFileSync(wsPath, 'utf8'));
+  await page.waitForFunction((id) => RS.state.id === id, curId);
+  check('e2e: worksheet re-imported from JSON', true);
+  // (the import closes the File dialog itself via adoptWsFile's saveNow chain)
+
+  // 10. Style prefs + full persistence across reload
+  await page.click('#btnStyle');
+  await page.waitForSelector('#dlgStyle[open]');
+  await page.click('[data-pref="font"][data-v="serif"]');
+  await page.click('[data-pref="density"][data-v="compact"]');
+  check('e2e: style prefs apply',
+    await page.evaluate(() => document.body.classList.contains('serif') && document.body.classList.contains('compact')));
+  await page.click('#dlgStyle [data-close]');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.tab');
+  check('e2e: reload persists prefs + field + auto counts',
+    await page.evaluate(() => {
+      const a = RS.state.rerate.autoClasses.find(x => x.label === 'Zeta');
+      return document.body.classList.contains('serif') &&
+        RS.state.header.some(h => h.v === 'E2E field value') &&
+        !!a && a.count === 2;
+    }));
+  await page.click('#btnStyle');
+  await page.waitForSelector('#dlgStyle[open]');
+  await page.click('[data-pref="font"][data-v="sans"]');
+  await page.click('[data-pref="density"][data-v="roomy"]');
+  await page.click('#dlgStyle [data-close]');
+
+  // 11. Keyboard shortcuts
+  await page.keyboard.press('Meta+2');
+  check('e2e: Cmd+2 opens re-rate', (await page.evaluate(() => RS.tab)) === 'rerate');
+  await page.keyboard.press('Meta+s');
+  await page.waitForFunction(() => (document.getElementById('status').textContent || '').startsWith('Saved'), { timeout: 5000 });
+  check('e2e: Cmd+S saves', true);
+
+  // 12. Outside click clears table selection
+  await page.click('.tab[data-tab="pricing"]');
+  await page.click('td.gut[data-gut="0"]');
+  await page.waitForSelector('#seltbar:not(.hide)');
+  await page.mouse.click(15, 500);
+  await page.waitForFunction(() => document.getElementById('seltbar').classList.contains('hide'));
+  check('e2e: outside click clears selection', true);
+
+  await browser.close();
+  console.log(failures ? '\n' + failures + ' E2E STEP(S) FAILED' : '\nE2E: ALL STEPS PASSED');
+  process.exit(failures ? 1 : 0);
+}
+
 /* ---------- main ---------- */
 
 const [cmd, ...args] = process.argv.slice(2);
 try {
   if (cmd === 'shot') await cmdShot(args[0]);
   else if (cmd === 'flow') await cmdFlow();
+  else if (cmd === 'e2e') await cmdE2E();
   else if (cmd === 'eval') await cmdEval(args[0]);
   else if (cmd === 'desktop-shot') await cmdDesktopShot(args[0]);
   else {
-    console.log('usage: driver.mjs <shot|flow|eval|desktop-shot> [args]');
+    console.log('usage: driver.mjs <shot|flow|e2e|eval|desktop-shot> [args]');
     process.exit(cmd ? 1 : 0);
   }
 } catch (e) {
