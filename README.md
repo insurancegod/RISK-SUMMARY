@@ -41,6 +41,12 @@ after that transcription is fully offline on any of the three platforms.
   Copy / move row / move column / clear; Cmd+C copies the selection as an
   Excel- and Word-friendly table (TSV + HTML on the clipboard at once).
   Alt+↑/↓ and Alt+←/→ move a selected row/column; Esc clears.
+- **Formulas in table cells** — start a cell with `=` and it computes like
+  Excel: `=A1*B2`, `=SUM(C1:C9)`, parentheses, and `AVERAGE MIN MAX COUNT
+  ROUND ABS`, with Excel-style error display (`#DIV/0!`, `#REF!`, `#CYCLE!`…).
+  The cell shows the result and clicking it lets you edit the formula;
+  select cells (or a row/column) and press Delete to clear their contents.
+  Clipboard copies and PDFs carry the computed value.
 - **Paste from anywhere, cleaned** — Excel tab-separated blocks, CSV (quoted
   fields included), and Word/HTML tables all land in the table grid aligned to
   the columns you see (even after columns are reordered). Prose pasted from PDFs
@@ -55,9 +61,9 @@ after that transcription is fully offline on any of the three platforms.
 - **Expandable format bar** — the sticky toolbar shows the everyday controls
   (B/I/U/S, style, size, color); **More** expands it Apple-Pencil-style to
   lists, indent, highlight, clear and undo/redo, plus chips that spell out the
-  🎙 dictation key (⌘⇧Space) and the shortcut sheet (⌘/). Open/closed state is
+  🎙 dictation key (⌘⇧M) and the shortcut sheet (⌘/). Open/closed state is
   remembered between sessions.
-- **Dictation by keyboard only** — ⌘⇧Space anywhere: your words land in the
+- **Dictation by keyboard only** — ⌘⇧M anywhere: your words land in the
   focused field (or the last one you were in); Esc cancels. No buttons to hunt.
 - **⌘/ shortcut sheet** — every shortcut, grouped, on demand.
 - **Collapsible cards** — click the chevron on any section header to fold it; state is remembered.

@@ -34,7 +34,15 @@ function stripTags(html) {
 }
 
 function toChunks(text) {
-  return text.split(/(?<=[.!?])\s+|\n+/)
+  // Split at sentence terminators (terminator stays with the preceding
+  // chunk) and paragraph breaks. Sentinel split instead of a lookbehind
+  // regex: lookbehind fails to PARSE on Safari/WKWebView < 16.4, which is
+  // inside this app's stated target range (see utils.js structuredClone note)
+  // and would take down the whole module on those WebViews.
+  return String(text)
+    .replace(/([.!?])(\s+)/g, '$1\u0000')
+    .replace(/\n+/g, '\u0000')
+    .split('\u0000')
     .map(function (s) { return s.replace(/^[-•*]\s*/, '').trim(); })
     .filter(function (s) { return s.length >= 40 && s.length <= 240; });
 }

@@ -41,7 +41,7 @@ cargo receives a stray `app` argument. Use `npx tauri build …`.
 
 ```bash
 node .claude/skills/run-risk-summary/driver.mjs flow        # full smoke test, ~30s
-node .claude/skills/run-risk-summary/driver.mjs e2e         # deep battery, ~90s (import/export, prefs, undo, selection)
+node .claude/skills/run-risk-summary/driver.mjs e2e         # deep battery, ~90s (import/export, prefs, undo, selection, formulas)
 node .claude/skills/run-risk-summary/driver.mjs shot /tmp/rs.png
 node .claude/skills/run-risk-summary/driver.mjs eval "RS.TABS.length"
 node .claude/skills/run-risk-summary/driver.mjs desktop-shot /tmp/rs-native.png

@@ -3,11 +3,12 @@
 // Excel/CSV paste into tables, and rich-text paste sanitizing.
 
 import { state, changed, saveNow, updateBrand } from '../core/state.js';
-import { $, num, fmtMoneyInput, uid, selectAll } from '../core/utils.js';
+import { num, fmtMoneyInput, uid, selectAll } from '../core/utils.js';
 import { sanitize } from '../core/sanitize.js';
 import { doUndo, doRedo, snapshot } from '../core/undo.js';
 import { setTab, TABS, render } from '../views/tabs.js';
 import { recalc, renderRerate } from '../views/rerate.js';
+import { refreshTable, tablePathFromCell } from '../views/formulas.js';
 import { fmtCommand } from './formatbar.js';
 import { openShortcuts } from './dialogs.js';
 import * as memory from '../core/memory.js';
@@ -42,7 +43,7 @@ export function wireInputEvents() {
       if (/^header/.test(d.txt)) { updateBrand(); memoryFor(d.txt, t.innerText, t); }
       return;
     }
-    if (d.cell) { setP(d.cell, t.innerText.replace(/\n$/, '')); changed(); return; }
+    if (d.cell) { setP(d.cell, t.innerText.replace(/\n$/, '')); changed(); refreshTable(tablePathFromCell(d.cell)); return; }
     if (d.num) { setP(d.num, num(t.value)); changed(); recalc(); return; }
     if (d.val && t.tagName !== 'SELECT') { setP(d.val, t.value); changed(); recalc(); return; }
   });

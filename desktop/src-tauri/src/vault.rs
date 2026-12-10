@@ -143,13 +143,6 @@ fn snippet(text: &str, q: &str) -> String {
     }
 }
 
-pub fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
-}
-
 pub fn safe_ext_pub(name: &str) -> String { safe_ext(name) }
 pub fn att_dir_pub(base: &std::path::Path, ws_id: &str) -> PathBuf { att_dir(base, ws_id) }
 

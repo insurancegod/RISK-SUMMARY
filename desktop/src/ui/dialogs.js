@@ -1,7 +1,7 @@
 // File dialog (worksheet list, new/duplicate/example, JSON import/export,
 // folder ops in browser mode) and the Style dialog (font/density prefs).
 
-import { $, $$, esc } from '../core/utils.js';
+import { $, $$, esc, clone, uid } from '../core/utils.js';
 import { state, saveNow, updateBrand, changed } from '../core/state.js';
 import { newWorksheet } from '../core/defaults.js';
 import { isTauri, listWorksheets, deleteWorksheet, getMeta, setMeta } from '../io/storage.js';
@@ -158,12 +158,13 @@ const SHORTCUTS = [
     ['⌘⇧↑ / ⌘⇧↓', 'Move the focused section up / down'],
     ['⌘⇧A', 'Add a row under the focused row'],
     ['Enter', 'Next row (adds one at the end)'],
+    ['Delete', 'Clear contents of the selected cells'],
     ['Alt+↑ / ↓', 'Move the selected row'],
     ['Alt+← / →', 'Move the selected column'],
     ['Esc', 'Clear selection / cancel dictation']
   ]],
   ['Dictation', [
-    ['⌘⇧Space', 'Start / stop dictation into the focused field'],
+    ['⌘⇧M', 'Start / stop dictation into the focused field'],
     ['Esc', 'Cancel dictation (audio discarded)']
   ]]
 ];
@@ -263,9 +264,12 @@ export function wireDialogs() {
 
   $('#btnDup').addEventListener('click', async function () {
     await saveNow();
-    // duplicate via clone with fresh ids
-    const c = JSON.parse(JSON.stringify(state.S));
-    c.id = Math.random().toString(36).slice(2, 9);
+    // duplicate via clone with fresh ids (structuredClone per convention —
+    // never a raw JSON round-trip); refresh `updated` so the copy sorts to
+    // the top of the worksheet list instead of inheriting the original's stamp
+    const c = clone(state.S);
+    c.id = uid();
+    c.updated = Date.now();
     const a = c.header.filter(function (h) { return /account/i.test(h.k); })[0];
     if (a) a.v = (a.v || 'Untitled') + ' (copy)';
     state.S = c;

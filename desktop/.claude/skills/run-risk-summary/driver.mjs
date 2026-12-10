@@ -327,7 +327,7 @@ async function cmdFlow() {
   // Headless Chrome has no mic; the audio path is covered by the cargo test
   // (src-tauri: dictate::tests::transcribes_speech_fixture).
   check('no mic buttons (dictation is shortcut-only)', (await page.locator('[data-mic]').count()) === 0);
-  await page.keyboard.press('Control+Shift+Space');
+  await page.keyboard.press('Control+Shift+M');
   await page.waitForFunction(() => document.getElementById('toast').classList.contains('on'), { timeout: 4000 });
   const toastTxt = await page.locator('#toast').textContent();
   check('dictation hotkey explains desktop-only in browser mode', /desktop/i.test(toastTxt), toastTxt);
@@ -336,7 +336,7 @@ async function cmdFlow() {
   await page.click('#fmtExpand');
   await page.waitForFunction(() => document.getElementById('fmtbar').classList.contains('open'));
   const chip = await page.locator('.fbdic').first().textContent();
-  check('expanded bar shows the dictation shortcut', /Space/.test(chip), chip);
+  check('expanded bar shows the dictation shortcut', /⇧M/.test(chip), chip);
   await page.keyboard.press('Meta+/');
   await page.waitForSelector('#dlgShortcuts[open]');
   check('Cmd+/ opens the shortcut sheet', true);
@@ -397,7 +397,7 @@ async function cmdFlow() {
   await page.click('#seltbar [data-sact="colRight"]');
   await page.waitForFunction((b) => RS.state.sheets.pricing.cols.map(c => c.label).join('|') !== b, colsBefore);
   check('column letter selects + moves right', true);
-  await page.click('#seltbar [data-sact="clear"]');
+  await page.keyboard.press('Escape');   // deselect (Clear now wipes contents)
   await page.waitForFunction(() => document.getElementById('seltbar').classList.contains('hide'));
   check('selection clears', true);
 
@@ -444,6 +444,7 @@ function cmdDesktopShot(file) {
 async function cmdE2E() {
   const { browser, context, page } = await openPage();
   page.on('dialog', d => d.accept().catch(() => {}));
+  page.on('console', m => { if (m.text().indexOf('[dbg-undo]') === 0) console.log(m.text()); });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:1420' });
 
   // 1. Load example through the real UI path
@@ -593,7 +594,99 @@ async function cmdE2E() {
   const colLabel = await page.evaluate(() => (document.querySelector('#selLabel') || {}).textContent || '');
   const colDisabled = await page.locator('#seltbar [data-sact="colLeft"]').isDisabled();
   check('e2e: shift-click selects column range, moves disabled', /Column A–C/.test(colLabel) && colDisabled, colLabel);
+  await page.keyboard.press('Escape');   // deselect (Clear now wipes contents)
+
+  // 8f. Spreadsheet formulas (Excel-style "="): result display, live recalc,
+  // range functions, error tokens, focus-swap editing, circular guard, and
+  // value-on-clipboard. Runs in its own table section so nothing else moves.
+  await page.click('.tab[data-tab="summary"]');
+  await page.waitForSelector('[data-act="secAdd"][data-type="table"]');
+  await page.click('[data-act="secAdd"][data-type="table"]');
+  await page.waitForFunction(() => RS.state.sections.some(s => s.type === 'table'));
+  const fx = await page.evaluate(() => {
+    const S = RS.state;
+    const i = S.sections.findIndex(s => s.type === 'table');
+    return { i: i, c: S.sections[i].table.cols.map(c => c.id) };
+  });
+  const F = 'sections.' + fx.i + '.table.rows.';
+  const cell = (r, c) => '[data-cell="' + F + r + '.cells.' + fx.c[c] + '"]';
+  const fTxt = (r, c) => page.locator(cell(r, c)).textContent();
+  await page.click('[data-act="rowAdd"][data-path="sections.' + fx.i + '.table"]');
+  await page.fill(cell(0, 0), '5');
+  await page.fill(cell(1, 0), '3');
+  await page.fill(cell(0, 2), '=A1+A2');
+  await page.locator(cell(0, 2)).blur();   // focused cells show the formula; blur shows the result
+  check('formula: =A1+A2 displays the result', (await fTxt(0, 2)) === '8', await fTxt(0, 2));
+  await page.fill(cell(0, 0), '10');
+  check('formula: dependent cell recalcs live', (await fTxt(0, 2)) === '13', await fTxt(0, 2));
+  await page.fill(cell(1, 2), '=SUM(A1:A2)*2');
+  await page.locator(cell(1, 2)).blur();
+  check('formula: SUM over a range', (await fTxt(1, 2)) === '26', await fTxt(1, 2));
+  await page.click(cell(1, 2));
+  await page.evaluate(() => document.execCommand('copy'));
+  const fclip = await page.evaluate(() => navigator.clipboard.readText());
+  check('formula: clipboard carries the value, not the formula', fclip.trim() === '26', fclip);
+  await page.fill(cell(0, 1), '=A1/0');
+  await page.locator(cell(0, 1)).blur();
+  check('formula: division by zero shows #DIV/0!', (await fTxt(0, 1)) === '#DIV/0!', await fTxt(0, 1));
+  await page.fill(cell(0, 1), '');
+  await page.click(cell(0, 2));
+  check('formula: focused cell shows its formula', (await fTxt(0, 2)) === '=A1+A2', await fTxt(0, 2));
+  await page.click(cell(0, 0));   // focus moves to a plain cell -> blur swaps the formula back to its result
+  check('formula: blurred cell shows the result', (await fTxt(0, 2)) === '13', await fTxt(0, 2));
+  await page.fill(cell(0, 2), '=C2+1');
+  await page.fill(cell(1, 2), '=C1+1');
+  check('formula: circular reference shows #CYCLE!', (await fTxt(0, 2)) === '#CYCLE!', await fTxt(0, 2));
+  await page.fill(cell(0, 2), '');
+  await page.fill(cell(1, 2), '');
+
+  // The floating toolbar's Clear button wipes selected cells' contents (undoable)
+  await page.fill(cell(0, 2), '=A1*2');
+  await page.locator(cell(0, 2)).blur();
+  await page.click(cell(0, 2));
+  await page.waitForSelector('#seltbar:not(.hide)');
   await page.click('#seltbar [data-sact="clear"]');
+  await page.waitForTimeout(100);
+  check('table Clear button clears selected cell contents', (await fTxt(0, 2)) === '', await fTxt(0, 2));
+  await page.keyboard.press('Meta+z');
+  await page.waitForTimeout(100);
+  check('table Clear button is undoable', (await fTxt(0, 2)) === '20', await fTxt(0, 2));
+  await page.keyboard.press('Escape');
+
+  // First Delete / Backspace on a freshly focused formula cell clears it (undoable)
+  await page.fill(cell(1, 2), '=A1+A2');
+  await page.locator(cell(1, 2)).blur();
+  await page.click(cell(1, 2));
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(100);
+  check('formula: Delete clears a focused formula cell', (await fTxt(1, 2)) === '', await fTxt(1, 2));
+  await page.keyboard.press('Meta+z');
+  await page.waitForTimeout(100);
+  check('formula: focused-cell Delete is undoable', (await fTxt(1, 2)) === '13', await fTxt(1, 2));
+  await page.keyboard.press('Escape');
+  await page.click(cell(0, 2));
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(100);
+  check('formula: Backspace clears a focused formula cell', (await fTxt(0, 2)) === '', await fTxt(0, 2));
+  await page.keyboard.press('Meta+z');
+  await page.waitForTimeout(100);
+  check('formula: focused-cell Backspace is undoable', (await fTxt(0, 2)) === '20', await fTxt(0, 2));
+  await page.keyboard.press('Escape');
+
+  // Delete clears the contents of selected cells (Excel parity), undoable.
+  // Focus must be outside the grid (gutter selection never focuses a cell).
+  await page.locator(cell(1, 2)).blur();
+  await page.click('td.gut[data-gut="0"]');
+  await page.waitForSelector('#seltbar:not(.hide)');
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(150);
+  check('formula: Delete clears selected cells',
+    (await fTxt(0, 0)) === '' && (await fTxt(1, 0)) === '3',
+    (await fTxt(0, 0)) + '|' + (await fTxt(1, 0)));
+  await page.keyboard.press('Meta+z');
+  await page.waitForTimeout(150);
+  check('formula: Delete is undoable', (await fTxt(0, 0)) === '10', await fTxt(0, 0));
+  await page.keyboard.press('Escape');
 
   // 9. Export -> delete -> re-import the same worksheet
   const curId = await page.evaluate(() => RS.state.id);
@@ -620,7 +713,13 @@ async function cmdE2E() {
   await page.waitForFunction((id) => RS.state.id === id, curId);
   check('e2e: worksheet re-imported from JSON', true);
 
-  // search at volume: a second saved worksheet, filter down, count, clear
+  // search at volume: a second saved worksheet, filter down, count, clear.
+  // Baseline is captured, not hardcoded: a fresh profile boots with one
+  // auto-saved blank worksheet (main.js boot -> saveNow sets `current`), so
+  // the absolute total depends on boot behavior. The invariant under test is
+  // "seeding one worksheet adds exactly one to the list, and the search
+  // narrows the list to the single match".
+  const baseCount = await page.evaluate(() => JSON.parse(localStorage.getItem('rs.v1.index') || '[]').length);
   await page.evaluate(() => {
     const ws = { v: 1, id: 'seed2', created: Date.now(), updated: Date.now(),
       header: [{ id: 'h1', k: 'Account', v: 'Seeded Co.' }], sections: [], rerate: {}, sheets: {} };
@@ -634,9 +733,9 @@ async function cmdE2E() {
   await page.fill('#wsSearch', 'Seeded');
   await page.waitForFunction(() => document.querySelectorAll('#wslist li').length === 1);
   const cnt = await page.locator('#wsCount').textContent();
-  check('e2e: worksheet search filters at volume', /1 of 2/.test(cnt), cnt);
+  check('e2e: worksheet search filters at volume', cnt === '1 of ' + (baseCount + 1), cnt + ' (baseline ' + baseCount + ')');
   await page.fill('#wsSearch', '');
-  await page.waitForFunction(() => document.querySelectorAll('#wslist li').length === 2);
+  await page.waitForFunction((n) => document.querySelectorAll('#wslist li').length === n, baseCount + 1);
   await page.click('#dlgFile [data-close]');
   // (the import closes the File dialog itself via adoptWsFile's saveNow chain)
 

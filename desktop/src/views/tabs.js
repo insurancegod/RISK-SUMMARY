@@ -2,7 +2,7 @@
 
 import { state, setStatus } from '../core/state.js';
 import { $, $$ } from '../core/utils.js';
-import { setMeta, setMetaDebounced } from '../io/storage.js';
+import { setMetaDebounced } from '../io/storage.js';
 import { renderSummary } from './summary.js';
 import { renderRerate } from './rerate.js';
 import { renderSheet } from './sheets.js';

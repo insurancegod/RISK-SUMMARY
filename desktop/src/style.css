@@ -260,9 +260,9 @@ kbd {
    ═══════════════════════════════════════════ */
 .status { font-size: .78em; color: var(--muted); white-space: nowrap }
 main {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: var(--sp-4) var(--sp-3) var(--sp-5);
+  flex: 1;
+  min-width: 0;              /* let wide tables shrink/scroll instead of bursting the row */
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
 }
 
 /* ═══════════════════════════════════════════
@@ -861,11 +861,3 @@ a.btn { text-decoration: none; display: inline-block; max-width: 100%; overflow:
   main { max-width: none; padding: 0 }
   .card { break-inside: avoid-page }
 }
-
-/* dialog opt labels */
-.opt-label { width: 6em; flex: none }
-.btn.serif-label { font-family: Georgia, serif }
-
-/* utility classes replacing inline styles */
-.mt-2 { margin-top: var(--sp-2) }
-.limh { display: flex; gap: var(--sp-1); align-items: center }

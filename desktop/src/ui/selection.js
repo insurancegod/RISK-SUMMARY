@@ -11,6 +11,7 @@ import { snapshot } from '../core/undo.js';
 import { $, $$, esc } from '../core/utils.js';
 import { render } from '../views/tabs.js';
 import { colLetter } from '../views/table.js';
+import { cellDisplay, refreshTable, isFormula, rawAtCellPath } from '../views/formulas.js';
 
 let sel = null;        // { path, r0, c0, r1, c1 }
 let anchor = null;     // { r, c } for shift/drag extension
@@ -122,11 +123,10 @@ function selectionTSV() {
   var g = selRange();
   var out = [];
   for (var r = g.r0; r <= g.r1; r++) {
-    var row = g.t.rows[r] ? g.t.rows[r].cells : {};
     var line = [];
     for (var c = g.c0; c <= g.c1; c++) {
-      var col = g.t.cols[c];
-      line.push(col ? String(row[col.id] == null ? '' : row[col.id]) : '');
+      // Clipboard carries computed values, not formulas (Excel parity).
+      line.push(g.t.cols[c] && g.t.rows[r] ? String(cellDisplay(g.t, r, c)) : '');
     }
     out.push(line.join('\t'));
   }
@@ -139,8 +139,7 @@ function selectionHTML() {
   for (var r = g.r0; r <= g.r1; r++) {
     h += '<tr>';
     for (var c = g.c0; c <= g.c1; c++) {
-      var col = g.t.cols[c];
-      var v = col && g.t.rows[r] ? String(g.t.rows[r].cells[col.id] == null ? '' : g.t.rows[r].cells[col.id]) : '';
+      var v = g.t.cols[c] && g.t.rows[r] ? String(cellDisplay(g.t, r, c)) : '';
       h += '<td>' + esc(v) + '</td>';
     }
     h += '</tr>';
@@ -205,6 +204,35 @@ function clearSel() {
   paint();
 }
 
+// Clear the contents of the selected cells (Excel's Clear semantics). Used by
+// the floating toolbar's Clear button and by Delete/Backspace. Undoable.
+// DOM updates are in place — a full render() would detach nodes that a
+// continued keystroke stream (or an in-progress edit) is still using.
+function clearSelectionContents() {
+  if (!sel) return;
+  var g = selRange();
+  var targets = [];
+  for (var r = g.r0; r <= g.r1; r++) {
+    for (var c = g.c0; c <= g.c1; c++) {
+      if (g.t.rows[r] && g.t.cols[c]) targets.push({ r: r, c: c, row: g.t.rows[r], id: g.t.cols[c].id });
+    }
+  }
+  if (!targets.length) return;
+  snapshot();               // BEFORE mutating, or undo saves the cleared state
+  targets.forEach(function (t2) { t2.row.cells[t2.id] = ''; });
+  changed();
+  targets.forEach(function (t2) {
+    var td = document.querySelector('[data-cell="' + sel.path + '.rows.' + t2.r + '.cells.' + t2.id + '"]');
+    if (td) td.textContent = cellDisplay(g.t, t2.r, t2.c);
+  });
+  refreshTable(sel.path);   // dependents elsewhere in the table
+  // Leave edit mode: a focused cell would swallow the next Cmd+Z as a
+  // native text undo instead of the app-level one.
+  var afc = document.activeElement;
+  if (afc && afc.isContentEditable && afc.closest && afc.closest('td[data-cell]')) afc.blur();
+  paint();
+}
+
 /* ---------- wiring ---------- */
 
 export function wireSelection() {
@@ -218,7 +246,7 @@ export function wireSelection() {
     '<button class="btn small" data-sact="rowDown" title="Move selected row down (Alt+↓)">Row ↓</button>' +
     '<button class="btn small" data-sact="colLeft" title="Move selected column left (Alt+←)">Col ◀</button>' +
     '<button class="btn small" data-sact="colRight" title="Move selected column right (Alt+→)">Col ▶</button>' +
-    '<button class="btn small ghost" data-sact="clear" title="Clear selection (Esc)">Clear</button>';
+    '<button class="btn small ghost" data-sact="clear" title="Clear contents of the selected cells (Esc only deselects)">Clear</button>';
   document.body.appendChild(bar);
 
   bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -231,7 +259,7 @@ export function wireSelection() {
     else if (a === 'rowDown') moveRow(1);
     else if (a === 'colLeft') moveCol(-1);
     else if (a === 'colRight') moveCol(1);
-    else if (a === 'clear') clearSel();
+    else if (a === 'clear') clearSelectionContents();
   });
 
   document.addEventListener('mousedown', function (e) {
@@ -242,6 +270,11 @@ export function wireSelection() {
 
     if (gut) {
       e.preventDefault();
+      // Clicking a gutter exits cell editing (Excel parity): without the
+      // blur, focus stays in the focused cell and Delete/Backspace would
+      // be read as in-cell editing instead of clearing the selection.
+      var af = document.activeElement;
+      if (af && af.isContentEditable) af.blur();
       var g = tableRefFrom(gut);
       if (!g) return;
       var ri = +gut.dataset.gut;
@@ -259,6 +292,8 @@ export function wireSelection() {
     }
     if (colh) {
       e.preventDefault();
+      var af2 = document.activeElement;
+      if (af2 && af2.isContentEditable) af2.blur();
       var g2 = tableRefFrom(colh);
       if (!g2) return;
       var ci = +colh.dataset.hcol;
@@ -304,6 +339,27 @@ export function wireSelection() {
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && sel && !dragging) { clearSel(); return; }
+    // Delete/Backspace clears the contents of the selected cells (Excel
+    // parity — this is how a formula cell or a stuck #ERROR token gets
+    // removed without entering it). Only when focus is NOT inside an
+    // editable: in-cell typing (and any keystroke stream into a focused
+    // field) keeps its native character-deletion behavior.
+    if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !dragging) {
+      var ae = document.activeElement;
+      var tag = (ae && ae.tagName) || '';
+      var editable = !!(ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag)));
+      // A freshly focused formula cell (nothing typed yet) clears on the
+      // first Delete/Backspace — that is how a wrong formula or a stuck
+      // #ERROR token gets removed on keys where Delete is a fn-combo
+      // (Mac's "delete" is Backspace). Any keystroke since focus, or a
+      // non-formula cell, keeps native character deletion.
+      var freshFormula = editable && ae.isContentEditable && ae.dataset &&
+        ae.dataset.freshEdit === '1' && isFormula(rawAtCellPath(ae.dataset.cell || ''));
+      if (editable && !freshFormula) return;
+      e.preventDefault();
+      clearSelectionContents();
+      return;
+    }
     if (!sel || !e.altKey) return;
     var d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (!d) return;

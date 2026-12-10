@@ -207,9 +207,11 @@ export async function openViewer(attId, page) {
 
 export async function openVault() {
   ensureVaultDlg();
-  await refreshList();
   vaultDlg.querySelector('#vaultHits').innerHTML = '';
+  // Open first: refreshList() early-returns while the dialog is closed, so
+  // refreshing before showModal() left the attachment list empty on open.
   if (vaultDlg.showModal) vaultDlg.showModal(); else vaultDlg.setAttribute('open', '');
+  await refreshList();
 }
 
 export function wireVault() {

@@ -4,7 +4,7 @@
 // all behave exactly like typing). Desktop only — in browser mode the
 // hotkey explains the feature needs the desktop app.
 //
-// Activation is KEYBOARD-ONLY by design: Cmd/Ctrl+Shift+Space toggles
+// Activation is KEYBOARD-ONLY by design: Cmd/Ctrl+Shift+M toggles
 // recording on the last-focused editable (the expanded format bar shows the
 // key). Esc cancels; the hotkey again stops. A floating indicator shows
 // recording state. The shortcut lives in ui/inputs.js's sibling listener
@@ -17,7 +17,9 @@ import { state, changed } from './state.js';
 import { $ } from './utils.js';
 import { toast } from '../ui/toast.js';
 
-const HOTKEY_SPACE = 'Space';
+// M for mic: one quick letter key, no macOS system binding, and no clash
+// with the app's other Cmd/Ctrl+Shift combos (L, O, H, X, K, A, arrows).
+const HOTKEY_KEY = 'm';
 
 let rec = null;          // active recording session (see startRecording)
 let lastPath = null;     // path of the last-focused editable (hotkey target)
@@ -57,8 +59,10 @@ export function wireDictation() {
 
   // Push-to-talk hotkey (the only activation path).
   document.addEventListener('keydown', function (e) {
-    if (e.code !== HOTKEY_SPACE || !(e.metaKey || e.ctrlKey) || e.shiftKey !== true) return;
-    // The mic buttons live on the Summary tab; jump there if needed.
+    if (e.repeat) return;   // auto-repeat would strobe start/stop
+    if ((e.key || '').toLowerCase() !== HOTKEY_KEY || !(e.metaKey || e.ctrlKey) || e.shiftKey !== true) return;
+    // Rich-text targets only live on the Summary tab; jump there so the
+    // hotkey still finds a field when pressed from a table tab.
     if (state.curTab !== 'summary') {
       const sum = document.querySelector('.tab[data-tab="summary"]');
       if (sum) sum.click();
@@ -200,7 +204,7 @@ async function startRecording(path, el) {
     if (session.btn) session.btn.textContent = '■ ' + mm;
     if (session.ind) session.ind.textContent = '● recording ' + mm + ' — Esc cancels';
   }, 500);
-  toast('Recording — click ■ or press the hotkey again to stop, Esc to cancel');
+  toast('Recording — press ⌘⇧M again to stop, Esc to cancel');
 }
 
 function teardown(session) {

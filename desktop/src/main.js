@@ -7,7 +7,7 @@ import { state, saveNow, updateBrand, setStatus } from './core/state.js';
 import { newWorksheet, wsName } from './core/defaults.js';
 import { calc } from './core/calc.js';
 import { sanitize } from './core/sanitize.js';
-import { $, esc, money, pct, findById } from './core/utils.js';
+import { esc, money, pct, findById } from './core/utils.js';
 import { render, setTab, wireTabs, TABS } from './views/tabs.js';
 import { wireSectionDrag } from './views/summary.js';
 import { SHEETS } from './views/sheets.js';
@@ -21,6 +21,7 @@ import { rebuildIndex, setGetters } from './core/memory.js';
 import { IN_SCOPE } from './core/memory.js';
 import { wireVault } from './core/vault.js';
 import { wireDictation, isRecording } from './core/dictation.js';
+import { wireFormulas } from './views/formulas.js';
 import { toast } from './ui/toast.js';
 import { loadWorksheetMigrated, fileBase } from './io/file-ops.js';
 import { wirePdfDialog } from './pdf/dialog.js';
@@ -59,6 +60,7 @@ async function boot() {
   wireVault();
   wireDictation();
   wireSectionDrag();
+  wireFormulas();
 
   // Book Memory: context getters + initial corpus build (fire-and-forget).
   setGetters(function () {

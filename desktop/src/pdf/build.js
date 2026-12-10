@@ -6,6 +6,7 @@
 import { state } from '../core/state.js';
 import { esc, money, pct } from '../core/utils.js';
 import { calc } from '../core/calc.js';
+import { cellDisplay } from '../views/formulas.js';
 import { findById, pad2 } from '../core/utils.js';
 import { wsName } from '../core/defaults.js';
 import { SHEETS } from '../views/sheets.js';
@@ -111,9 +112,11 @@ export function summaryHtml(skip, first) {
       });
     }
     else if (s.type === 'table') {
-      var rr = s.table.rows.filter(function (r) { return !skip || s.table.cols.some(function (c) { return (r.cells[c.id] || '').trim(); }); });
+      // Keep original row indices: formula references use gutter row numbers.
+      var rr = s.table.rows.map(function (rw, ix) { return { rw: rw, ix: ix }; })
+        .filter(function (x) { return !skip || s.table.cols.some(function (c) { return (x.rw.cells[c.id] || '').trim(); }); });
       if (skip && !rr.length) return;
-      h += secTitle(s.title) + tableBlocks(s.table.cols.map(function (c) { return esc(c.label); }), rr.map(function (r) { return s.table.cols.map(function (c) { return esc(r.cells[c.id] || ''); }); }), equal(s.table.cols.length));
+      h += secTitle(s.title) + tableBlocks(s.table.cols.map(function (c) { return esc(c.label); }), rr.map(function (x) { return s.table.cols.map(function (c, ci) { return esc(cellDisplay(s.table, x.ix, ci)); }); }), equal(s.table.cols.length));
     }
   });
   return h;
@@ -121,9 +124,10 @@ export function summaryHtml(skip, first) {
 
 export function sheetHtml(k, skip, first) {
   var t = state.S.sheets[k];
-  var rr = t.rows.filter(function (r) { return !skip || t.cols.some(function (c) { return (r.cells[c.id] || '').trim(); }); });
+  var rr = t.rows.map(function (rw, ix) { return { rw: rw, ix: ix }; })
+    .filter(function (x) { return !skip || t.cols.some(function (c) { return (x.rw.cells[c.id] || '').trim(); }); });
   if (skip && !rr.length) return null;
-  return sheetHead(SHEETS[k], first, true) + blk('spacer', '') + tableBlocks(t.cols.map(function (c) { return esc(c.label); }), rr.map(function (r) { return t.cols.map(function (c) { return esc(r.cells[c.id] || ''); }); }), equal(t.cols.length));
+  return sheetHead(SHEETS[k], first, true) + blk('spacer', '') + tableBlocks(t.cols.map(function (c) { return esc(c.label); }), rr.map(function (x) { return t.cols.map(function (c, ci) { return esc(cellDisplay(t, x.ix, ci)); }); }), equal(t.cols.length));
 }
 
 export function rerateHtml(first) {

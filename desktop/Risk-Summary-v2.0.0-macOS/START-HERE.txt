@@ -1,0 +1,30 @@
+═══════════════════════════════════════════════════════════════
+  RISK SUMMARY v2.0 — Portable Desktop App (macOS)
+═══════════════════════════════════════════════════════════════
+
+HOW TO OPEN:
+  1. Unzip this file (double-click the .zip)
+  2. Drag "Risk Summary.app" into your Applications folder
+     (or anywhere you like — it's fully self-contained)
+  3. Double-click "Risk Summary.app" to open
+
+FIRST LAUNCH:
+  macOS may show "Risk Summary cannot be opened because the
+  developer cannot be verified." To bypass:
+    → Right-click (or Control-click) the app
+    → Choose "Open" from the context menu
+    → Click "Open" in the dialog
+  You only need to do this once — after that it opens normally.
+
+WHAT IT DOES:
+  Offline risk-summary worksheets for commercial casualty
+  underwriters. All data stays on your computer in a local
+  SQLite database. No internet connection needed.
+
+DATA LOCATION:
+  Your worksheets are stored at:
+  ~/Library/Application Support/com.risksummary.desktop/
+
+SIZE:
+  ~7 MB — smaller than a single photo.
+═══════════════════════════════════════════════════════════════

@@ -5,6 +5,7 @@
 // ui/selection.js.
 
 import { esc } from '../core/utils.js';
+import { cellDisplay } from './formulas.js';
 
 export function colLetter(ci) {
   return ci < 26 ? String.fromCharCode(65 + ci)
@@ -22,11 +23,12 @@ export function tableHtml(t, path, extra) {
     }).join('') + '<th style="width:28px"></th></tr></thead><tbody>';
   t.rows.forEach(function (r, ri) {
     h += '<tr><td class="gut rowh" data-gut="' + ri + '" title="Select row ' + (ri + 1) + '">' + (ri + 1) + '</td>' +
-      t.cols.map(function (c) {
-        return '<td class="plain" contenteditable="plaintext-only" data-cell="' + path + '.rows.' + ri + '.cells.' + c.id + '">' + esc(r.cells[c.id] || '') + '</td>';
+      t.cols.map(function (c, ci) {
+        return '<td class="plain" contenteditable="plaintext-only" data-cell="' + path + '.rows.' + ri + '.cells.' + c.id + '">' + esc(cellDisplay(t, ri, ci)) + '</td>';
       }).join('') +
       '<td><button class="x" data-act="rowDel" data-path="' + path + '" data-i="' + ri + '" aria-label="Remove row">&times;</button></td></tr>';
   });
-  h += '</tbody></table></div><div class="addbar"><button class="btn small" data-act="rowAdd" data-path="' + path + '">Add row</button><button class="btn small" data-act="colAdd" data-path="' + path + '">Add column</button>' + (extra || '') + '</div>';
+  h += '</tbody></table></div><div class="addbar"><button class="btn small" data-act="rowAdd" data-path="' + path + '">Add row</button><button class="btn small" data-act="colAdd" data-path="' + path + '">Add column</button>' + (extra || '') + '</div>' +
+    '<p class="note">Spreadsheet formulas work here: start a cell with = and it computes (e.g. =A1*B2 or =SUM(C1:C9)). The cell shows the result; click it to edit the formula.</p>';
   return h;
 }

@@ -16,10 +16,20 @@ let redoStack = [];
 
 function hash(s) { return JSON.stringify(s); }
 
+function dbgTables(S) {
+  return (S.sections || []).filter(function (s) { return s.type === 'table'; })
+    .map(function (s) {
+      return s.table.rows.map(function (r) {
+        return s.table.cols.map(function (c) { return r.cells[c.id]; });
+      });
+    });
+}
+
 export function snapshot() {
   const h = hash(state.S);
   if (undoStack.length && undoStack[undoStack.length - 1].hash === h) return false;
   undoStack.push({ snap: clone(state.S), hash: h });
+  console.log('[dbg-undo] push ->', JSON.stringify(dbgTables(state.S)));
   if (undoStack.length > MAX) undoStack.shift();
   redoStack = [];
   return true;
@@ -27,6 +37,7 @@ export function snapshot() {
 
 function popTo(entry) {
   state.S = migrate(clone(entry.snap));
+  console.log('[dbg-undo] popTo ->', JSON.stringify(dbgTables(state.S)));
   saveNow();
   render();
   updateBrand();
