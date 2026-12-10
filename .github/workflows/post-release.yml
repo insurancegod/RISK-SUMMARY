@@ -8,7 +8,17 @@ name: Post-release assets
 #   2. SHA256SUMS — one checksum line per release asset, so integrity can be
 #      verified without code-signing or any third-party tooling.
 
+# Two triggers, both normalized to the tag in env TAG below. Primary is
+# workflow_run: GitHub did not fire release.published here for releases created
+# by tauri-action (GITHUB_TOKEN), and chained completion of the Release workflow
+# is also the natural "all installer assets are uploaded" point. The plain
+# release trigger stays for repos where it does fire; the settle-wait loop plus
+# --clobber uploads make both routes safe, and a same-run collision just
+# overwrites identical content.
 on:
+  workflow_run:
+    workflows: ["Release"]
+    actions: [completed]
   release:
     types: [published]
 
@@ -18,8 +28,17 @@ permissions:
 jobs:
   extras:
     runs-on: ubuntu-22.04
+    env:
+      # workflow_run events carry no github.ref for the original push — head_branch
+      # is the tag from the triggering Release run. Direct release events use ref_name.
+      TAG: ${{ github.event.workflow_run.head_branch || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verify tag context
+        run: |
+          echo "target tag: ${TAG}"
+          test -n "${TAG}" || { echo "TAG resolved empty — head_branch missing?" >&2; exit 1; }
 
       - name: Rebuild the single-file browser app
         run: |
@@ -34,7 +53,7 @@ jobs:
         run: |
           prev=-1; stable=0; polls=0
           while [ "$stable" -lt 3 ]; do
-            n=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" \
+            n=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/${TAG}" \
               --jq '[.assets[] | select(.state=="complete")] | length')
             if [ "$n" = "$prev" ]; then stable=$((stable+1)); else stable=0; prev=$n; fi
             polls=$((polls+1))
@@ -46,14 +65,19 @@ jobs:
       - name: Upload browser build asset
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$GITHUB_REF_NAME" "risk-summary.html#Risk-Summary-Browser.html" --clobber
+        run: |
+          # gh --clobber matches the basename before the extension, so a rename-on-upload
+          # silently keeps the old asset name. Stage the renamed copy explicitly instead.
+          cp risk-summary.html Risk-Summary-Browser.html
+          gh release upload "${TAG}" Risk-Summary-Browser.html --clobber
 
       - name: Checksum every asset and upload SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p assets
-          gh release download "$GITHUB_REF_NAME" --dir assets
+          gh release download "${TAG}" --dir assets
+          rm -f assets/SHA256SUMS   # present on reruns; never checksum itself
           (cd assets && sha256sum *) > SHA256SUMS
           test -s SHA256SUMS
-          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber
+          gh release upload "${TAG}" SHA256SUMS --clobber
