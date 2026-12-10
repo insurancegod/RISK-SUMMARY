@@ -97,19 +97,27 @@ jobs:
 
       # Portable Windows bundle for strict-IT Windows machines: no installer step,
       # nothing gets "installed", so SmartScreen only warns on first run of the
-      # unsigned exe. Fixed asset name (no version) keeps
+      # unsigned exe. The whisper speech model ships INSIDE the bundle (models/
+      # next to the exe) so dictation works offline with zero setup and the
+      # transfer is a single app package. Fixed asset name (no version) keeps
       # /releases/latest/download/windows-x64.zip valid across releases.
       - name: Package portable Windows zip
         if: matrix.label == 'windows' && startsWith(github.ref, 'refs/tags/')
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $exe = Get-ChildItem -Recurse -Path desktop/src-tauri/target -Filter risk-summary-desktop.exe |
             Where-Object { $_.Directory.FullName -notmatch 'bundle' } | Select-Object -First 1
           if (-not $exe) { Write-Error "risk-summary-desktop.exe not found under desktop/src-tauri/target"; exit 1 }
-          New-Item -ItemType Directory -Force "stage/Risk Summary" | Out-Null
+          New-Item -ItemType Directory -Force "stage/Risk Summary/models" | Out-Null
           Copy-Item $exe.FullName "stage/Risk Summary/Risk Summary.exe"
+          gh release download "${{ github.ref_name }}" -p ggml-tiny.en.bin -D "stage/Risk Summary/models"
+          if (-not (Test-Path "stage/Risk Summary/models/ggml-tiny.en.bin")) { Write-Error "model asset missing from release"; exit 1 }
           @'
-          Run "Risk Summary\Risk Summary.exe" directly — no installer, nothing is installed.
+          Run "Risk Summary\Risk Summary.exe" directly - no installer, nothing is installed.
+          The speech model for dictation is bundled in the models\ folder next to the exe -
+          dictation works offline with no download.
           This build is unsigned: SmartScreen may warn on first run ("Windows protected your PC").
           Choose More info -> Run anyway. Data lives in %APPDATA%\com.risksummary.desktop.
           '@ | Set-Content "stage/HOW-TO-RUN.txt"
