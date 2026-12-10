@@ -16,6 +16,16 @@ import { setMeta, setMetaDebounced } from './io/storage.js';
 // path helper (operates on the current worksheet)
 function getP(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, state.S); }
 
+function closeSecMenus() {
+  document.querySelectorAll('.secmenu.open').forEach(function (w) {
+    w.classList.remove('open');
+    var b = w.querySelector('[data-secmenu-btn]');
+    if (b) b.setAttribute('aria-expanded', 'false');
+    var d = w.querySelector('[data-secdel].arm');
+    if (d) { d.classList.remove('arm'); d.textContent = 'Remove'; }
+  });
+}
+
 export function wireActionClicks() {
   document.addEventListener('click', function (e) {
     // collapse toggle on any card chevron
@@ -27,6 +37,39 @@ export function wireActionClicks() {
       return;
     }
 
+    // Section ⋯ menu: open/close the popover, and the inline two-step Remove.
+    var mb = e.target.closest('[data-secmenu-btn]');
+    if (mb) {
+      var wrap = mb.closest('.secmenu');
+      var willOpen = !wrap.classList.contains('open');
+      closeSecMenus();
+      if (willOpen) { wrap.classList.add('open'); mb.setAttribute('aria-expanded', 'true'); }
+      e.stopPropagation();
+      return;
+    }
+    var del = e.target.closest('[data-secdel]');
+    if (del) {
+      // First click arms the confirm; a second click on the same button removes.
+      if (!del.classList.contains('arm')) {
+        del.classList.add('arm');
+        del.textContent = 'Confirm removal?';
+        return;
+      }
+      // routed through the normal dispatcher so snapshot/undo behave like any structural edit
+      var i = del.dataset.secdel;
+      var fake = document.createElement('button');
+      fake.dataset.act = 'secDel'; fake.dataset.i = i;
+      fake.style.display = 'none';
+      document.body.appendChild(fake);
+      fake.click();
+      fake.remove();
+      closeSecMenus();
+      e.stopPropagation();
+      return;
+    }
+    // Any click outside an open menu closes it.
+    if (!e.target.closest('.secmenu')) closeSecMenus();
+
     var b = e.target.closest('[data-act]');
     if (!b) return;
     var a = b.dataset.act, i = +b.dataset.i, p = b.dataset.path;
@@ -35,7 +78,7 @@ export function wireActionClicks() {
     const acts = {
       secUp: function () { if (i > 0) { var s = S.sections.splice(i, 1)[0]; S.sections.splice(i - 1, 0, s); } },
       secDown: function () { if (i < S.sections.length - 1) { var s = S.sections.splice(i, 1)[0]; S.sections.splice(i + 1, 0, s); } },
-      secDel: function () { if (!confirm('Remove the section "' + S.sections[i].title + '"?')) return false; S.sections.splice(i, 1); },
+      secDel: function () { S.sections.splice(i, 1); },
       secDup: function () {
         var s = S.sections[i];
         if (!s) return false;

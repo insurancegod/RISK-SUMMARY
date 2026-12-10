@@ -157,7 +157,7 @@ function calc(r){
 }
 
 /* ---------- render: summary ---------- */
-function sectionTools(i){return '<span class="tools"><button class="btn ghost" data-act="secUp" data-i="'+i+'" title="Move up" aria-label="Move up">Up</button><button class="btn ghost" data-act="secDown" data-i="'+i+'" title="Move down" aria-label="Move down">Down</button><button class="btn ghost" data-act="secDup" data-i="'+i+'" title="Duplicate section" aria-label="Duplicate section">Copy</button><button class="btn ghost danger" data-act="secDel" data-i="'+i+'" aria-label="Remove section">Remove</button></span>'}
+function sectionTools(i){return '<span class="tools"><button class="btn ghost" data-act="secUp" data-i="'+i+'" title="Move up" aria-label="Move up">&#8593;</button><button class="btn ghost" data-act="secDown" data-i="'+i+'" title="Move down" aria-label="Move down">&#8595;</button><button class="btn ghost" data-act="secDup" data-i="'+i+'" title="Duplicate section" aria-label="Duplicate section">Copy</button><button class="btn ghost danger" data-act="secDel" data-i="'+i+'" aria-label="Remove section">Remove</button></span>'}
 function kvHtml(rows,path,one){
   return '<div class="kv'+(one?' one':'')+'">'+rows.map(function(r,j){
     return '<div class="row"><div class="k" contenteditable="plaintext-only" data-txt="'+path+'.'+j+'.k">'+esc(r.k)+'</div><div class="v" contenteditable="plaintext-only" data-txt="'+path+'.'+j+'.v">'+esc(r.v)+'</div><button class="x" data-act="kvDel" data-path="'+path+'" data-i="'+j+'" aria-label="Remove field">&times;</button></div>'}).join('')+'</div>'+
@@ -167,7 +167,7 @@ function renderSummary(){
   var h='<div class="card" data-sec="acct"><div class="card-h gray"><span class="title">Account</span><button class="chev" data-collapse="acct" aria-label="Collapse">▾</button></div><div class="card-b" style="padding:0">'+kvHtml(S.header,'header')+'</div></div>';
   S.sections.forEach(function(s,i){
     var p='sections.'+i;
-    h+='<div class="card'+(collapsedIds().indexOf(s.id)>=0?' collapsed':'')+'" data-sec="'+s.id+'"><div class="card-h"><span class="title" contenteditable="plaintext-only" data-txt="'+p+'.title">'+esc(s.title)+'</span><button class="chev" data-collapse="'+s.id+'" aria-label="Collapse">▾</button>'+sectionTools(i)+'</div><div class="card-b">';
+    h+='<div class="card'+(collapsedIds().indexOf(s.id)>=0?' collapsed':'')+'" data-sec="'+s.id+'"><div class="card-h"><span class="drag" draggable="true" title="Drag to reorder" aria-label="Drag to reorder">&#10303;</span><span class="title" contenteditable="plaintext-only" data-txt="'+p+'.title">'+esc(s.title)+'</span><button class="chev" data-collapse="'+s.id+'" aria-label="Collapse">&#9662;</button>'+sectionTools(i)+'</div><div class="card-b">';
     if(s.type==='rich')h+='<div class="rt" contenteditable="true" data-rich="'+p+'.html" data-ph="Type here. Use the format bar for bold, lists, headings and size.">'+s.html+'</div>';
     else if(s.type==='twocol')h+='<div class="twocol"><div><div class="sub" contenteditable="plaintext-only" data-txt="'+p+'.lt">'+esc(s.lt)+'</div><div class="rt" contenteditable="true" data-rich="'+p+'.left" data-ph="Exposures">'+s.left+'</div></div><div><div class="sub" contenteditable="plaintext-only" data-txt="'+p+'.rt">'+esc(s.rt)+'</div><div class="rt" contenteditable="true" data-rich="'+p+'.right" data-ph="Controls">'+s.right+'</div></div></div>';
     else if(s.type==='kv')h+=kvHtml(s.rows,p+'.rows',true);
@@ -414,6 +414,64 @@ document.addEventListener('click',function(e){
   var pushed=snapshot();
   var res=acts[a]();if(res===false){if(pushed)undoStack.pop();return}
   changed();render();
+});
+
+/* ---------- section reorder: drag handle + Alt+arrows ---------- */
+var dragSecId=null;
+function secIndexOf(id){for(var i=0;i<S.sections.length;i++)if(S.sections[i].id===id)return i;return -1}
+function moveSection(from,to){if(from===to||from<0||to<0||from>=S.sections.length||to>=S.sections.length)return false;snapshot();var s=S.sections.splice(from,1)[0];S.sections.splice(to,0,s);return true}
+function clearDropMarks(){var m=document.querySelectorAll('.card.drop-above,.card.drop-below');for(var i=0;i<m.length;i++){m[i].classList.remove('drop-above');m[i].classList.remove('drop-below')}}
+document.addEventListener('dragstart',function(e){
+  var h=e.target.closest&&e.target.closest('.drag');if(!h)return;
+  var card=h.closest('.card');if(!card||!card.dataset.sec||card.dataset.sec==='acct'){e.preventDefault();return}
+  dragSecId=card.dataset.sec;
+  try{e.dataTransfer.setData('text/plain',dragSecId);e.dataTransfer.effectAllowed='move'}catch(x){}
+  card.classList.add('dragging');
+});
+document.addEventListener('dragover',function(e){
+  if(!dragSecId)return;
+  var card=e.target.closest&&e.target.closest('.card');
+  if(!card||!card.dataset.sec||card.dataset.sec==='acct')return;
+  e.preventDefault();
+  try{e.dataTransfer.dropEffect='move'}catch(x){}
+  clearDropMarks();
+  var r=card.getBoundingClientRect();
+  card.classList.add(e.clientY<r.top+r.height/2?'drop-above':'drop-below');
+});
+document.addEventListener('dragleave',function(e){
+  var card=e.target.closest&&e.target.closest('.card');
+  if(card){card.classList.remove('drop-above');card.classList.remove('drop-below')}
+});
+document.addEventListener('drop',function(e){
+  if(!dragSecId)return;
+  var card=e.target.closest&&e.target.closest('.card');
+  if(!card||!card.dataset.sec||card.dataset.sec==='acct')return;
+  e.preventDefault();
+  var from=secIndexOf(dragSecId),to=secIndexOf(card.dataset.sec);
+  if(from<0||to<0)return;
+  var r=card.getBoundingClientRect();
+  if(e.clientY>=r.top+r.height/2)to+=1;      // dropped on lower half -> after that card
+  if(to>from)to-=1;                            // account for the removal shifting indices
+  if(moveSection(from,to)){changed();render();toast('Section moved')}
+  dragSecId=null;
+});
+document.addEventListener('dragend',function(){
+  dragSecId=null;clearDropMarks();
+  var d=document.querySelector('.card.dragging');if(d)d.classList.remove('dragging');
+});
+document.addEventListener('keydown',function(e){
+  if(!e.altKey||e.metaKey||e.ctrlKey)return;
+  var k=(e.key||'').toLowerCase();
+  if(k!=='arrowup'&&k!=='arrowdown')return;
+  var ae=document.activeElement;
+  if(!ae||!ae.dataset||!/^sections\.\d+\.title$/.test(ae.dataset.txt||''))return;
+  var from=+ae.dataset.txt.split('.')[1];
+  var to=k==='arrowup'?from-1:from+1;
+  if(to<0||to>=S.sections.length)return;
+  e.preventDefault();
+  if(moveSection(from,to)){changed();render();
+    var id=S.sections[to].id,card=document.querySelector('.card[data-sec="'+id+'"]');
+    if(card){var t=card.querySelector('.title');if(t){t.focus();selectAll(t)}}}
 });
 function pad2(n){n=n%100;return (n<10?'0':'')+n}
 function selectAll(el){var rg=document.createRange();rg.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(rg)}

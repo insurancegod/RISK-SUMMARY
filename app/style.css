@@ -149,6 +149,12 @@ input.cell.pctin{width:4.5em;min-width:3.5em;display:inline-block;border-color:v
 .tab .dot.show{display:inline-block}
 .card-h .chev{border:0;background:none;color:var(--muted);font-size:.9em;padding:2px 6px;line-height:1;cursor:pointer;flex:none}
 .card-h .chev:hover{color:var(--accent)}
+.card-h .drag{flex:none;color:var(--muted);font-size:1em;padding:2px 4px;line-height:1;cursor:grab;user-select:none;-webkit-user-select:none}
+.card-h .drag:hover{color:var(--accent)}
+.card-h .drag:active{cursor:grabbing}
+.card.dragging{opacity:.45}
+.card.drop-above>.card-h{box-shadow:inset 0 3px 0 var(--accent)}
+.card.drop-below>.card-h{box-shadow:inset 0 -3px 0 var(--accent)}
 .card.collapsed>.card-b{display:none}
 .card.collapsed .chev{transform:rotate(-90deg)}
 a.btn{text-decoration:none;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis}

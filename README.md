@@ -85,8 +85,15 @@ needed — they're not in the initial app bundle, keeping startup fast.
 
 ## Keyboard
 - Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z (or Ctrl+Y) redo — reverses removed sections,
-  rows, columns, resets. Typing uses normal per-field undo.
+  rows, columns, resets, and section reordering. Typing uses normal per-field undo.
 - Cmd/Ctrl+S saves on the device immediately.
+- Alt+Up / Alt+Down moves the section whose title is focused.
+
+## Section order
+- Drag the grip (⠿) at the left of a section header to reorder; a line shows where
+  it will land. The Account card stays fixed at the top.
+- The ↑ / ↓ buttons on each section header are the touch / no-drag path.
+- Order prints in the same sequence and is saved with the worksheet.
 
 ## Performance
 

@@ -228,6 +228,30 @@ button { cursor: pointer }
 .fmtbar.open .fb-more { padding: var(--sp-2); visibility: visible }
 #fmtExpand { margin-top: var(--sp-1) }
 #fmtCollapse { width: 100% }
+
+/* Section-add bar pinned to the bottom of the format rail (Summary tab only;
+   fmtState() toggles .hide on every render). Buttons reuse the .fb look so
+   the rail reads as one control group. */
+.fb-add {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-1);
+  border-top: var(--border);
+}
+.fb-add.hide { display: none }
+.fb-add .fb {
+  width: 100%;
+  font-size: 9px;
+  letter-spacing: -.03em;
+  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fmtbar.open .fb-add { flex-direction: row; flex-wrap: wrap }
+.fmtbar.open .fb-add .fb { width: auto; flex: 1 1 40% }
 .car { display: inline-block }
 .fbdic {
   display: inline-flex;
@@ -316,8 +340,47 @@ main {
 .card.collapsed .chev { transform: rotate(-90deg) }
 
 /* card tools (Up/Down/Duplicate/Remove) */
-.tools { display: flex; gap: var(--sp-1); flex: none }
+.tools { display: flex; gap: var(--sp-1); flex: none; position: relative }
 .tools .btn { padding: 2px 7px; font-size: .8em }
+
+/* Section ⋯ menu — one trigger, popover of actions; Remove is a deliberate
+   two-step (arm → confirm) instead of an adjacent one-click destructive
+   button or a blocking confirm() popup. */
+.secmenu { position: relative; display: inline-flex }
+.secmenu-btn { min-width: 26px; min-height: 26px; font-size: 1em; line-height: 1; letter-spacing: 1px }
+.secmenu-pop {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 150px;
+  flex-direction: column;
+  background: #fff;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 20px rgba(0,0,0,.12);
+  padding: var(--sp-1);
+  gap: 2px;
+}
+.secmenu.open .secmenu-pop { display: flex }
+.secmenu-pop .smi {
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: var(--radius-xs);
+  font-size: .85em;
+  color: var(--ink, #1d2430);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.secmenu-pop .smi:hover:not(:disabled) { background: #f6eef0; color: var(--accent) }
+.secmenu-pop .smi:disabled { opacity: .4; cursor: default }
+.secmenu-pop .smi.danger { color: #a3122a }
+.secmenu-pop .smi.danger:hover { background: #fbeef0 }
+.secmenu-pop .smi.danger.arm { background: #a3122a; color: #fff; font-weight: 600 }
+.secmenu-pop .ssep { height: 1px; background: var(--border); margin: 3px 4px }
 
 /* ═══════════════════════════════════════════
    ACCOUNT FIELDS (KV grid)
@@ -696,6 +759,34 @@ dialog::backdrop { background: rgba(20,24,32,.35) }
 }
 .toast.on { opacity: .95 }
 .hide { display: none !important }
+
+/* Persistent save-failure banner (reliability: a failed write must stay visible
+   even as the status line cycles through "Saving" on the next keystroke). */
+.save-error {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: var(--sp-2);
+  background: #7a1220;
+  color: #fff;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  font-size: .88em;
+  z-index: 60;
+  max-width: 92vw;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+}
+.save-error.on { display: flex }
+.save-error .se-msg { flex: 1 1 auto }
+.save-error .btn {
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.4);
+  color: #fff;
+}
+.save-error .se-x { padding: 2px 8px; font-size: 1.1em; line-height: 1 }
 
 /* ═══════════════════════════════════════════
    SECTION SELECTION TOOLBAR

@@ -2,8 +2,8 @@
 // wire every interaction, render.
 
 import './style.css';
-import { initStorage, getMeta, flushMeta } from './io/storage.js';
-import { state, saveNow, updateBrand, setStatus } from './core/state.js';
+import { initStorage, getMeta, flushMeta, isTauri } from './io/storage.js';
+import { state, saveNow, flushPending, updateBrand, setStatus } from './core/state.js';
 import { newWorksheet, wsName } from './core/defaults.js';
 import { calc } from './core/calc.js';
 import { sanitize } from './core/sanitize.js';
@@ -74,6 +74,20 @@ async function boot() {
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { saveNow(); flushMeta(); }
   });
+  // Blur (alt-tab, click another window) can precede close on some platforms;
+  // flush there too so a quick exit can't outrun the 300ms debounce.
+  window.addEventListener('blur', function () { flushPending(); flushMeta(); });
+
+  // Tauri: force the pending save to land before the window actually closes.
+  // The handler is awaited by Tauri, so the SQLite write completes first.
+  if (isTauri) {
+    import('@tauri-apps/api/window').then(function (m) {
+      return m.getCurrentWindow().onCloseRequested(async function () {
+        await saveNow();
+        await flushMeta();
+      });
+    }).catch(function () { /* pagehide/blur still cover browser mode */ });
+  }
 
   // Compatibility surface for tests/debugging (mirrors the web build's window.RS).
   window.RS = {

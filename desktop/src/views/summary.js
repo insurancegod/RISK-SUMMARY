@@ -96,8 +96,19 @@ export function wireSectionDrag() {
 }
 
 function sectionTools(s, i) {
-  return '<span class="tools">' +
-    '<button class="btn ghost" data-act="secUp" data-i="' + i + '" title="Move up" aria-label="Move up">Up</button><button class="btn ghost" data-act="secDown" data-i="' + i + '" title="Move down" aria-label="Move down">Down</button><button class="btn ghost" data-act="secDup" data-i="' + i + '" title="Duplicate section" aria-label="Duplicate section">Duplicate</button><button class="btn ghost danger" data-act="secDel" data-i="' + i + '" aria-label="Remove section">Remove</button></span>';
+  // One ⋯ trigger instead of four adjacent text buttons: the destructive
+  // Remove no longer sits next to Duplicate, so it can't be mis-clicked.
+  // The menu (wired in actions.js) holds Move up / Move down / Duplicate /
+  // Remove, with Remove doing an inline two-step confirm instead of a popup.
+  return '<span class="tools"><span class="secmenu" data-secmenu="' + i + '">' +
+    '<button class="btn ghost secmenu-btn" data-secmenu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Section actions" title="Section actions">⋯</button>' +
+    '<span class="secmenu-pop" role="menu">' +
+      '<button class="smi" data-act="secUp" data-i="' + i + '" role="menuitem"' + (i === 0 ? ' disabled' : '') + '>Move up</button>' +
+      '<button class="smi" data-act="secDown" data-i="' + i + '" role="menuitem">Move down</button>' +
+      '<button class="smi" data-act="secDup" data-i="' + i + '" role="menuitem">Duplicate</button>' +
+      '<span class="ssep"></span>' +
+      '<button class="smi danger" data-secdel="' + i + '" role="menuitem">Remove</button>' +
+    '</span></span></span>';
 }
 
 // Render just the body HTML for a single section (used by both full render
@@ -161,7 +172,6 @@ export function renderSummary() {
     var p = 'sections.' + i;
     h += '<div class="card' + (isCollapsed(s.id) ? ' collapsed' : '') + '" data-sec="' + s.id + '"><div class="card-h"><button class="grip" data-grip title="Drag to reorder this section" aria-label="Drag to reorder section">⠿</button><span class="title" contenteditable="plaintext-only" data-txt="' + p + '.title">' + esc(s.title) + '</span><button class="chev" data-collapse="' + s.id + '" aria-label="Collapse">▾</button>' + sectionTools(s, i) + '</div><div class="card-b">' + sectionBodyHtml(s, p) + '</div></div>';
   });
-  h += '<div class="addbar"><button class="btn" data-act="secAdd" data-type="rich">Add text section</button><button class="btn" data-act="secAdd" data-type="twocol">Add two-column section</button><button class="btn" data-act="secAdd" data-type="kv">Add field list</button><button class="btn" data-act="secAdd" data-type="table">Add table</button></div>';
   var m = $('#main');
   m.innerHTML = h;
   // rich html for loss rows set after (avoid attribute escaping issues)

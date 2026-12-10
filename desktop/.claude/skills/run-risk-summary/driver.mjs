@@ -131,6 +131,58 @@ async function cmdFlow() {
   const primaryVal = await page.inputValue('input[data-num="rerate.primary"]');
   check('edited value persists', primaryVal.replace(/[, ]/g, '') === '200000', primaryVal);
 
+  // 5b. Reliability: window blur flushes the debounced save immediately.
+  //     Without the blur flush, an edit made <300ms before the window loses
+  //     focus (or closes) would sit in the debounce timer and be lost.
+  await page.evaluate(() => {
+    window.__wsSaves = 0;
+    const orig = Storage.prototype.setItem;
+    window.__origSetItem = orig;
+    Storage.prototype.setItem = function (k, v) {
+      if (String(k).startsWith('rs.v1.ws.')) window.__wsSaves++;
+      return orig.apply(this, arguments);
+    };
+  });
+  await page.fill('input[data-num="rerate.primary"]', '201000');
+  // Well inside the 300ms debounce window: no save may have landed yet.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForFunction(() => window.__wsSaves >= 1, { timeout: 1500 });
+  check('blur flushes pending save before debounce elapses', true);
+  await page.evaluate(() => { Storage.prototype.setItem = window.__origSetItem; });
+
+  // 5c. Reliability: a failed save shows a STICKY banner that survives the
+  //     next keystroke's "Saving" status, and clears once a save succeeds.
+  await page.evaluate(() => {
+    const orig = Storage.prototype.setItem;
+    window.__origSetItem2 = orig;
+    Storage.prototype.setItem = function (k, v) {
+      if (String(k).startsWith('rs.v1.ws.')) throw new Error('simulated storage failure');
+      return orig.apply(this, arguments);
+    };
+  });
+  await page.fill('input[data-num="rerate.primary"]', '202000');   // save fails
+  await page.waitForSelector('#saveError.on', { timeout: 5000 });
+  const bannerTxt = await page.locator('#saveError .se-msg').textContent();
+  check('failed save shows sticky error banner', /Not saved/i.test(bannerTxt), bannerTxt.slice(0, 60));
+  // keep typing: status cycles to "Saving" — the banner must NOT disappear
+  await page.fill('input[data-num="rerate.primary"]', '203000');
+  await page.waitForTimeout(600);
+  check('banner survives subsequent keystrokes', await page.locator('#saveError.on').count() === 1);
+  check('banner offers recovery copy + retry',
+    (await page.locator('#saveError .se-copy').count()) === 1 &&
+    (await page.locator('#saveError .se-retry').count()) === 1);
+  // storage heals -> next save succeeds -> banner clears
+  await page.evaluate(() => { Storage.prototype.setItem = window.__origSetItem2; });
+  await page.click('#saveError .se-retry');
+  await page.waitForFunction(() => !document.getElementById('saveError').classList.contains('on'), { timeout: 5000 });
+  check('banner clears after a successful save', true);
+  const healed = await page.inputValue('input[data-num="rerate.primary"]');
+  check('edits made during the outage are saved once storage recovers',
+    healed.replace(/[, ]/g, '') === '203000', healed);
+  // restore the value the later steps assume (they price against 200,000)
+  await page.fill('input[data-num="rerate.primary"]', '200000');
+  await page.waitForFunction(() => document.querySelector('[data-out="sel"]').textContent.includes('$165,200'), { timeout: 5000 });
+
   // 6. PDF export produces a real PDF file via download
   await page.click('#btnPdf');
   await page.waitForSelector('#dlgPdf[open]');

@@ -1,9 +1,11 @@
 // Rich-text format bar: bold/italic/underline/lists/sizes/colors over
 // contenteditable areas, with selection tracking so focus can be restored.
 // The bar is expandable (Apple-Pencil style): a compact core row plus an
-// animated "More" row; open/closed state persists in meta.
+// animated "More" row; open/closed state persists in meta. The section-add
+// bar lives at the bottom of this rail so structure and formatting stay together.
 
 import { $, $$ } from '../core/utils.js';
+import { state } from '../core/state.js';
 import { toast } from './toast.js';
 import { getMeta, setMeta } from '../io/storage.js';
 
@@ -13,6 +15,10 @@ let lastRich = null;
 export function fmtState() {
   const bar = $('#fmtbar');
   if (!bar) return;
+  // The section-add bar lives in the format rail on the Summary tab; it is a
+  // summary-only control, so hide it everywhere else.
+  const addbar = $('#fmtAdd');
+  if (addbar) addbar.classList.toggle('hide', state.curTab !== 'summary');
   const on = lastRich && document.body.contains(lastRich);
   bar.classList.toggle('disabled', !on);
   ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].forEach(function (c) {

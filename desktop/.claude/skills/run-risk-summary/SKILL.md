@@ -50,7 +50,10 @@ node .claude/skills/run-risk-summary/driver.mjs desktop-shot /tmp/rs-native.png
 - `flow` runs the real user journey and prints one PASS/FAIL line per step
   (exit 0 = all pass): load example via the File dialog → assert summary
   renders → re-rate headline math ($85,200 from factory factors) → live
-  recalc on edit → persistence across reload → PDF export downloads a real
+  recalc on edit → persistence across reload → save-reliability battery (blur
+  flushes the debounced save before it elapses; a simulated storage outage shows
+  a sticky error banner that survives further keystrokes, offers Retry +
+  recovery-copy download, and clears once a save succeeds) → PDF export downloads a real
   `%PDF` file → scenario chips → book-memory scope rules → diff engine →
   dictation is shortcut-only (no mic buttons; hotkey explains browser mode), expandable format bar + shortcut sheet → drag-grip section reorder (+ undo) →
   table row/column selection, clipboard TSV copy, row/column moves, CSV paste
