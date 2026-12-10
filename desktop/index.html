@@ -75,9 +75,9 @@
 <dialog id="dlgFile">
   <div class="dlg-h"><span>Worksheets</span><button class="btn ghost" data-close>Close</button></div>
   <div class="dlg-b">
-    <div class="row" style="margin-bottom:10px"><input class="cell txt" id="wsSearch" placeholder="Search worksheets by name or id…" style="flex:1" aria-label="Search worksheets"><span class="note" id="wsCount"></span></div>
+    <div class="row"><input class="cell txt" id="wsSearch" placeholder="Search worksheets by name or id…" style="flex:1" aria-label="Search worksheets"><span class="note" id="wsCount"></span></div>
     <ul class="wslist" id="wslist"></ul>
-    <div class="row" style="margin-top:12px"><button class="btn" id="btnNew">New worksheet</button><button class="btn" id="btnDup">Duplicate this one</button><button class="btn" id="btnExample">Load example</button></div>
+    <div class="row"><button class="btn" id="btnNew">New worksheet</button><button class="btn" id="btnDup">Duplicate this one</button><button class="btn" id="btnExample">Load example</button></div>
     <div class="row" id="folderRow"><button class="btn" id="btnSaveFolder">Save this worksheet to folder…</button><button class="btn" id="btnOpenFolder">Open from folder…</button></div>
     <div class="row"><button class="btn" id="btnSaveJson">Save this worksheet (JSON)</button><button class="btn" id="btnSaveAll">Save all worksheets (one file)</button><button class="btn" id="btnLoadJson">Open a saved file</button><button class="btn" id="btnHistory">History &amp; checkpoints</button><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
     <div class="row"><button class="btn" id="btnRenewal">Mark as renewal of…</button><span class="note" id="renewalNote"></span></div>
@@ -91,8 +91,8 @@
 <dialog id="dlgStyle">
   <div class="dlg-h"><span>Style</span><button class="btn ghost" data-close>Close</button></div>
   <div class="dlg-b">
-    <div class="opt"><span style="width:6em">Font</span><button class="btn" data-pref="font" data-v="sans">Sans serif</button><button class="btn" data-pref="font" data-v="serif" style="font-family:Georgia,serif">Serif</button></div>
-    <div class="opt"><span style="width:6em">Spacing</span><button class="btn" data-pref="density" data-v="roomy">Roomy</button><button class="btn" data-pref="density" data-v="compact">Compact</button></div>
+    <div class="opt"><span class="opt-label">Font</span><button class="btn" data-pref="font" data-v="sans">Sans serif</button><button class="btn serif-label" data-pref="font" data-v="serif">Serif</button></div>
+    <div class="opt"><span class="opt-label">Spacing</span><button class="btn" data-pref="density" data-v="roomy">Roomy</button><button class="btn" data-pref="density" data-v="compact">Compact</button></div>
     <p class="note">The PDF uses the same font and spacing.</p>
   </div>
 </dialog>
@@ -107,7 +107,7 @@
     <div class="row"><button class="btn primary" id="btnPrintPdf">Print / save as PDF</button><button class="btn" id="btnMakePdf">Rasterized PDF</button></div>
     <p class="note">Print uses the system PDF engine: instant, text stays selectable and searchable, and the file is small. "Rasterized PDF" makes a fixed image copy with page headers and footers — use when pixel-perfect layout matters more than file size.</p>
     <div class="progress hide" id="pdfProg"><div></div></div>
-    <div id="pdfOut" class="hide" style="margin-top:12px"></div>
+    <div id="pdfOut" class="hide" style="margin-top:var(--sp-3)"></div>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>

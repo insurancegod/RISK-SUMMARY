@@ -110,7 +110,7 @@ function sectionBodyHtml(s, p) {
   else if (s.type === 'losses') {
     s.groups.forEach(function (g, gi) {
       var gp = p + '.groups.' + gi;
-      h += '<div class="loss-group"><div class="gh"><input value="' + esc(g.name) + '" data-val="' + gp + '.name" aria-label="Coverage name"><span style="flex:1"></span><button class="btn small" data-act="yrAdd" data-path="' + gp + '">Add year</button><button class="btn small ghost danger" data-act="grpDel" data-path="' + p + '" data-i="' + gi + '">Remove</button></div>';
+      h += '<div class="loss-group"><div class="gh"><input value="' + esc(g.name) + '" data-val="' + gp + '.name" aria-label="Coverage name"><span class="spacer"></span><button class="btn small" data-act="yrAdd" data-path="' + gp + '">Add year</button><button class="btn small ghost danger" data-act="grpDel" data-path="' + p + '" data-i="' + gi + '">Remove</button></div>';
       g.rows.forEach(function (r, ri) {
         h += '<div class="lrow"><input class="yr" value="' + esc(r.year) + '" data-val="' + gp + '.rows.' + ri + '.year" aria-label="Year"><div class="rt" contenteditable="true" data-rich="' + gp + '.rows.' + ri + '.html" data-ph="Losses, counts, notes"></div><button class="x" data-act="yrDel" data-path="' + gp + '" data-i="' + ri + '" aria-label="Remove year">&times;</button></div>';
       });
@@ -156,7 +156,7 @@ function kvHtml(rows, path, one) {
 
 export function renderSummary() {
   const S = state.S;
-  var h = '<div class="card" data-sec="acct"><div class="card-h gray"><span class="title">Account</span><button class="chev" data-collapse="acct" aria-label="Collapse">▾</button></div><div class="card-b" style="padding:0">' + kvHtml(S.header, 'header', false) + '</div></div>';
+  var h = '<div class="card" data-sec="acct"><div class="card-h"><span class="title">Account</span><button class="chev" data-collapse="acct" aria-label="Collapse">▾</button></div><div class="card-b kvfull">' + kvHtml(S.header, 'header', false) + '</div></div>';
   S.sections.forEach(function (s, i) {
     var p = 'sections.' + i;
     h += '<div class="card' + (isCollapsed(s.id) ? ' collapsed' : '') + '" data-sec="' + s.id + '"><div class="card-h"><button class="grip" data-grip title="Drag to reorder this section" aria-label="Drag to reorder section">⠿</button><span class="title" contenteditable="plaintext-only" data-txt="' + p + '.title">' + esc(s.title) + '</span><button class="chev" data-collapse="' + s.id + '" aria-label="Collapse">▾</button>' + sectionTools(s, i) + '</div><div class="card-b">' + sectionBodyHtml(s, p) + '</div></div>';
