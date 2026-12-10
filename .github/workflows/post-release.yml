@@ -1,0 +1,59 @@
+name: Post-release assets
+
+# Runs after release.yml publishes a tag release (draft:false means the release
+# is published as soon as the first platform finishes). Adds the OpenLogi-style
+# extras to the same tag:
+#   1. Risk-Summary-Browser.html — the single-file browser build (regenerated
+#      from app/ sources with app/build.py), the zero-install download path.
+#   2. SHA256SUMS — one checksum line per release asset, so integrity can be
+#      verified without code-signing or any third-party tooling.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write # required for GITHUB_TOKEN to upload release assets via gh
+
+jobs:
+  extras:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rebuild the single-file browser app
+        run: |
+          python3 app/build.py
+          test -s risk-summary.html
+
+      # The release goes public before every platform job finishes uploading, so
+      # wait until the completed-asset count stops changing before checksumming.
+      - name: Wait for installer uploads to settle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          prev=-1; stable=0; polls=0
+          while [ "$stable" -lt 3 ]; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" \
+              --jq '[.assets[] | select(.state=="complete")] | length')
+            if [ "$n" = "$prev" ]; then stable=$((stable+1)); else stable=0; prev=$n; fi
+            polls=$((polls+1))
+            if [ "$polls" -ge 60 ]; then echo "assets never settled (last count $prev)" >&2; exit 1; fi
+            sleep 20
+          done
+          echo "asset count settled at $prev"
+
+      - name: Upload browser build asset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" "risk-summary.html#Risk-Summary-Browser.html" --clobber
+
+      - name: Checksum every asset and upload SHA256SUMS
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p assets
+          gh release download "$GITHUB_REF_NAME" --dir assets
+          (cd assets && sha256sum *) > SHA256SUMS
+          test -s SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber

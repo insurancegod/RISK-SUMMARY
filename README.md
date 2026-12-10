@@ -7,26 +7,28 @@ and as the zero-install fallback.
 
 ## Download — any OS, one click
 
-Installers for every major OS are built automatically by
-`.github/workflows/release.yml`: push a `v*` tag and CI attaches them to a
-**draft** GitHub release for review before publishing. Find them on the repo's
-**Releases** page (the `/releases/latest` link once published):
+Push a `v*` tag and the release publishes **immediately** (no draft-gated
+review): `.github/workflows/release.yml` builds installers for macOS / Windows /
+Linux, `post-release.yml` then adds `Risk-Summary-Browser.html` and `SHA256SUMS`.
+Everything lives on GitHub Releases only — no third-party hosts, nothing fetched
+at runtime.
 
-| OS | Artifact | First launch |
+| Need | Version-free link | First launch |
 |---|---|---|
-| Windows 10/11 | `Risk Summary_<ver>_x64-setup.exe` or `.msi` | Unsigned — SmartScreen: *More info → Run anyway* |
-| macOS Apple Silicon / Intel | `…_aarch64.dmg` / `…_x64.dmg` | Unsigned — right-click the app → *Open* past Gatekeeper |
-| Linux | `.AppImage` or `.deb` | `chmod +x Risk-….AppImage`, then run |
+| Any OS, zero install, zero prompts | `/releases/latest/download/Risk-Summary-Browser.html` | open the single file in Chrome/Edge/Safari — full app offline; data stays in that browser |
+| Windows desktop app | `/releases/latest/download/windows-x64.zip` | double-click `Risk Summary\Risk Summary.exe`; nothing is installed — unsigned, so SmartScreen warns once: *More info → Run anyway* |
+| macOS | Releases page (`…_aarch64.dmg` / `…_x64.dmg`) | unsigned — right-click the app → *Open* past Gatekeeper once |
+| Linux | Releases page (`.AppImage` / `.deb`) | `chmod +x Risk-….AppImage`, then run |
 
-No installer, or an OS the workflow doesn't cover? Two fallbacks:
+Integrity without code-signing: every release ships a `SHA256SUMS` — run
+`sha256sum -c SHA256SUMS` beside the downloaded files.
 
-- **Zero install:** open `risk-summary.html` in Chrome or Safari — the legacy web
-  version works offline as one file, no server, no internet connection.
-- **From source:** Node 18+ and Rust stable, then `cd desktop && npm install &&
-  npm run tauri build` (or `npm run tauri dev` for a hot-reloading dev build).
+Dictation (desktop only) fetches its ~74 MB speech model once, on first use;
+if your network blocks it, drop `ggml-tiny.en.bin` into the app's data/models
+folder yourself — transcription is fully offline after that, on every platform.
 
-Dictation (desktop only) downloads its ~74 MB speech model once, on first use —
-after that transcription is fully offline on any of the three platforms.
+Building from source: Node 18+ and Rust stable, then `cd desktop && npm install &&
+npm run tauri build`.
 
 - Summary sheet, Re-rate sheet (editable factors and ILFs), Pricing, Schedule, Auto, Loss history, Named insureds.
 - Saves in the browser as you type. `sample-worksheet.json` is a test account.

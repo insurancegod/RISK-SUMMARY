@@ -352,7 +352,8 @@ function downloadModel(st) {
     dlg.innerHTML =
       '<div class="dlg-h"><span>Speech model needed</span></div>' +
       '<div class="dlg-b"><p>Dictation runs entirely on this device, but it needs a one-time ' +
-      'speech-model download (~' + mb + ' MB). After that it works offline, forever.</p>' +
+      'speech-model download (~' + mb + ' MB). After that it works offline, forever. ' +
+      'If your network blocks the download, copy ggml-tiny.en.bin into the app\'s data/models folder yourself.</p>' +
       '<div class="pbar"><i></i></div><p class="note" id="dlNote"></p>' +
       '<div class="row"><button class="btn primary" id="dlGo">Download now</button>' +
       '<button class="btn ghost" data-close>Not now</button></div></div>';

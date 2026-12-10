@@ -203,7 +203,11 @@ fn worker_main(app: AppHandle, rx: Receiver<Job>) {
                 let _ = app.emit("dictate-progress", serde_json::json!({ "phase": "load", "pct": 0 }));
                 let path = model_path(&app).map_err(|e| e.to_string())?;
                 if !path.exists() {
-                    return Err("speech model is missing — download it first".into());
+                    let dir = path.parent().map(|p| p.to_string_lossy()).unwrap_or_default();
+                    return Err(format!(
+                        "speech model is missing — download it in-app, or place {} manually in {}",
+                        MODEL_FILENAME, dir,
+                    ).into());
                 }
                 let ctx = WhisperContext::new_with_params(
                     path.to_string_lossy().as_ref(),

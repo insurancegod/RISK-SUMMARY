@@ -23,13 +23,24 @@ Output lands in `src-tauri/target/release/bundle/`.
 ## Release pipeline
 
 Push a version tag and GitHub Actions builds all three platforms and
-attaches the installers to a draft GitHub Release:
+**publishes the release immediately** — fixed `/releases/latest/download/...`
+URLs, no GitHub login needed to download:
 
     git tag v2.0.1
     git push origin v2.0.1
 
-Workflow: `../.github/workflows/release.yml`. Builds are unsigned for now;
-add code-signing secrets when ready to distribute publicly.
+- `../.github/workflows/release.yml` — installers per platform plus the portable
+  `windows-x64.zip`: unzip and run `Risk Summary\Risk Summary.exe` directly
+  (nothing is installed; unsigned build, so SmartScreen warns once on first run).
+- `../.github/workflows/post-release.yml` — regenerates the single-file web app
+  with `python3 app/build.py`, uploads it as `Risk-Summary-Browser.html` (the
+  zero-install download that runs anywhere with just a browser), then writes
+  `SHA256SUMS` covering every asset (`sha256sum -c SHA256SUMS`).
+
+Builds are unsigned for now; add code-signing secrets when ready to distribute
+publicly. The dictation model (~74 MB) is fetched once in-app over ordinary HTTPS,
+or placed manually as `ggml-tiny.en.bin` in the app-data models folder for fully
+offline installs.
 
 ## Where data lives
 
