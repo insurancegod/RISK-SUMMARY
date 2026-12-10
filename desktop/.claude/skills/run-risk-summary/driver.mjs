@@ -512,17 +512,22 @@ async function cmdE2E() {
     await page.locator('.card[data-sec="acct"]').evaluate(el => el.classList.contains('collapsed')));
   await page.click('.card[data-sec="acct"] .chev');
 
-  // 3. Duplicate -> undo -> remove (confirm auto-accepted)
+  // 3. Duplicate -> undo -> remove (⋯ menu; Remove is a two-step arm/confirm)
   const n0 = await page.evaluate(() => RS.state.sections.length);
+  await page.click('.card[data-sec]:not([data-sec="acct"]) [data-secmenu-btn]');
   await page.click('[data-act="secDup"][data-i="0"]');
   await page.waitForFunction((n) => RS.state.sections.length === n + 1, n0);
   check('e2e: duplicate section', true);
   await page.keyboard.press('Meta+z');
   await page.waitForFunction((n) => RS.state.sections.length === n, n0);
   check('e2e: duplicate undone', true);
-  await page.click('[data-act="secDel"][data-i="0"]');
+  await page.click('.card[data-sec]:not([data-sec="acct"]) [data-secmenu-btn]');
+  await page.click('[data-secdel="0"]');                       // arm
+  check('e2e: Remove arms before deleting',
+    (await page.locator('[data-secdel="0"]').textContent()).includes('Confirm'));
+  await page.click('[data-secdel="0"]');                       // confirm
   await page.waitForFunction((n) => RS.state.sections.length === n - 1, n0);
-  check('e2e: section removed via confirm', true);
+  check('e2e: section removed via two-step confirm', true);
 
   // 4. Add an account field and type into it
   await page.click('[data-act="kvAdd"][data-path="header"]');
