@@ -107,7 +107,7 @@ jobs:
             Where-Object { $_.Directory.FullName -notmatch 'bundle' } | Select-Object -First 1
           if (-not $exe) { Write-Error "risk-summary-desktop.exe not found under desktop/src-tauri/target"; exit 1 }
           New-Item -ItemType Directory -Force "stage/Risk Summary" | Out-Null
-          Copy-File $exe.FullName "stage/Risk Summary/Risk Summary.exe"
+          Copy-Item $exe.FullName "stage/Risk Summary/Risk Summary.exe"
           @'
           Run "Risk Summary\Risk Summary.exe" directly — no installer, nothing is installed.
           This build is unsigned: SmartScreen may warn on first run ("Windows protected your PC").

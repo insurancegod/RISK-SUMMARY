@@ -1,0 +1,7 @@
+# whisper-rs-sys compiles whisper.cpp via CMake, which uses std::filesystem
+# (unavailable in the macOS SDK below 10.15). The Tauri CLI pins the deployment
+# target to 10.13 for broad compatibility; force it up so the C++ build sees
+# an SDK-legal value on every platform's toolchain (ignored elsewhere).
+[env]
+MACOSX_DEPLOYMENT_TARGET = { value = "11.0", force = true }
+EOF && echo OK && cargo check --quiet 2>&1 | tail -3
