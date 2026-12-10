@@ -4,5 +4,6 @@ dist/
 desktop/dist/
 desktop/portable/
 desktop/*.zip
+*.zip
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
