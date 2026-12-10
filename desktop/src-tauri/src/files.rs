@@ -14,7 +14,11 @@ pub fn save_file_dialog(
     default_name: String,
     contents: Vec<u8>,
 ) -> Result<Option<String>, String> {
-    let path = app.dialog().file().set_file_name(&default_name).blocking_save_file();
+    let path = app
+        .dialog()
+        .file()
+        .set_file_name(&default_name)
+        .blocking_save_file();
     match path {
         Some(p) => {
             let pb = p.into_path().map_err(|e| e.to_string())?;
@@ -29,11 +33,16 @@ pub fn save_file_dialog(
 /// Returns None if the user cancelled.
 #[tauri::command]
 pub fn open_file_dialog(app: tauri::AppHandle) -> Result<Option<(String, String)>, String> {
-    let path = app.dialog().file().add_filter("Risk summary JSON", &["json"]).blocking_pick_file();
+    let path = app
+        .dialog()
+        .file()
+        .add_filter("Risk summary JSON", &["json"])
+        .blocking_pick_file();
     match path {
         Some(p) => {
             let pb = p.into_path().map_err(|e| e.to_string())?;
-            let text = std::fs::read_to_string(&pb).map_err(|e| format!("could not read file: {e}"))?;
+            let text =
+                std::fs::read_to_string(&pb).map_err(|e| format!("could not read file: {e}"))?;
             let name = pb
                 .file_name()
                 .map(|s| s.to_string_lossy().into_owned())

@@ -53,7 +53,8 @@ pub fn ws_list(db: tauri::State<Db>) -> Result<Vec<WsIndex>, String> {
             })
         })
         .map_err(|e| e.to_string())?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
 }
 
 /// Returns the raw worksheet JSON, or None if the id is unknown.
@@ -101,8 +102,8 @@ pub fn ws_save(
 /* ---------- Time Machine: worksheet history ---------- */
 
 pub const HIST_THROTTLE_MS: i64 = 15 * 60 * 1000; // at most one auto-snapshot per 15 min
-pub const HIST_KEEP: i64 = 100;                    // latest snapshots kept per worksheet
-pub const HIST_GLOBAL_KEEP: i64 = 2000;            // global snapshot cap across ALL worksheets
+pub const HIST_KEEP: i64 = 100; // latest snapshots kept per worksheet
+pub const HIST_GLOBAL_KEEP: i64 = 2000; // global snapshot cap across ALL worksheets
 
 /// Insert an automatic snapshot if the last one is older than the throttle
 /// window (or none exists). Prunes to the latest HIST_KEEP rows.
@@ -152,7 +153,10 @@ pub fn hist_prune_global(conn: &Connection) -> rusqlite::Result<()> {
 /// history snapshots and attachment rows for deleted accounts orphaned forever
 /// and silently grew the database in large books.
 pub fn ws_purge(conn: &Connection, ws_id: &str) -> rusqlite::Result<()> {
-    conn.execute("DELETE FROM worksheet_history WHERE ws_id = ?1", params![ws_id])?;
+    conn.execute(
+        "DELETE FROM worksheet_history WHERE ws_id = ?1",
+        params![ws_id],
+    )?;
     conn.execute(
         "DELETE FROM attachment_text WHERE att_id IN
          (SELECT att_id FROM attachments WHERE ws_id = ?1)",
@@ -200,7 +204,11 @@ pub fn hist_list(conn: &Connection, ws_id: &str) -> rusqlite::Result<Vec<HistEnt
         "SELECT id, created, label FROM worksheet_history WHERE ws_id = ?1 ORDER BY created DESC",
     )?;
     let rows = stmt.query_map(params![ws_id], |r| {
-        Ok(HistEntry { id: r.get(0)?, created: r.get(1)?, label: r.get(2)? })
+        Ok(HistEntry {
+            id: r.get(0)?,
+            created: r.get(1)?,
+            label: r.get(2)?,
+        })
     })?;
     rows.collect()
 }
@@ -227,7 +235,11 @@ pub fn ws_history_get(db: tauri::State<Db>, id: i64) -> Result<Option<String>, S
 }
 
 #[tauri::command]
-pub fn ws_history_checkpoint(db: tauri::State<Db>, ws_id: String, label: String) -> Result<(), String> {
+pub fn ws_history_checkpoint(
+    db: tauri::State<Db>,
+    ws_id: String,
+    label: String,
+) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     hist_checkpoint(&conn, &ws_id, &label).map_err(|e| e.to_string())
 }
@@ -257,11 +269,19 @@ mod tests {
         hist_maybe_snapshot(&c, "w1", "{\"v\":1}", 1000).unwrap();
         c.execute(
             "INSERT INTO attachments (ws_id, att_id, name, size, added, searchable)
-             VALUES ('w1','a1','x.pdf',1,0,0)", []).unwrap();
-        c.execute("INSERT INTO attachment_text (att_id, page_no, text) VALUES ('a1',1,'hi')", []).unwrap();
+             VALUES ('w1','a1','x.pdf',1,0,0)",
+            [],
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO attachment_text (att_id, page_no, text) VALUES ('a1',1,'hi')",
+            [],
+        )
+        .unwrap();
         ws_purge(&c, "w1").unwrap();
         let q = |c: &Connection, t: &str| -> i64 {
-            c.query_row(&format!("SELECT COUNT(*) FROM {}", t), [], |r| r.get(0)).unwrap()
+            c.query_row(&format!("SELECT COUNT(*) FROM {}", t), [], |r| r.get(0))
+                .unwrap()
         };
         assert_eq!(q(&c, "worksheets"), 0);
         assert_eq!(q(&c, "worksheet_history"), 0);
@@ -279,7 +299,9 @@ mod tests {
             ).unwrap();
         }
         hist_prune_global(&c).unwrap();
-        let n: i64 = c.query_row("SELECT COUNT(*) FROM worksheet_history", [], |r| r.get(0)).unwrap();
+        let n: i64 = c
+            .query_row("SELECT COUNT(*) FROM worksheet_history", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(n, HIST_GLOBAL_KEEP);
     }
 
@@ -295,9 +317,17 @@ mod tests {
         let c = mem();
         hist_maybe_snapshot(&c, "w1", "a", 1000).unwrap();
         hist_maybe_snapshot(&c, "w1", "b", 1000 + HIST_THROTTLE_MS - 1).unwrap();
-        assert_eq!(hist_list(&c, "w1").unwrap().len(), 1, "within throttle window");
+        assert_eq!(
+            hist_list(&c, "w1").unwrap().len(),
+            1,
+            "within throttle window"
+        );
         hist_maybe_snapshot(&c, "w1", "c", 1000 + HIST_THROTTLE_MS).unwrap();
-        assert_eq!(hist_list(&c, "w1").unwrap().len(), 2, "after throttle window");
+        assert_eq!(
+            hist_list(&c, "w1").unwrap().len(),
+            2,
+            "after throttle window"
+        );
     }
 
     #[test]
@@ -331,9 +361,7 @@ pub fn ws_delete(app: tauri::AppHandle, db: tauri::State<Db>, id: String) -> Res
     drop(conn);
     // attachment files live on disk outside the DB; remove them with the rows
     if let Ok(base) = app.path().app_data_dir() {
-        let _ = std::fs::remove_dir_all(
-            crate::vault::att_dir_pub(&base, &id),
-        );
+        let _ = std::fs::remove_dir_all(crate::vault::att_dir_pub(&base, &id));
     }
     Ok(())
 }

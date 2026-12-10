@@ -30,11 +30,21 @@ fn att_dir(base: &std::path::Path, ws_id: &str) -> PathBuf {
 fn safe_ext(name: &str) -> String {
     let ext = name.rsplit('.').next().unwrap_or("pdf").to_lowercase();
     let clean: String = ext.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-    if clean.is_empty() { "pdf".to_string() } else { clean }
+    if clean.is_empty() {
+        "pdf".to_string()
+    } else {
+        clean
+    }
 }
 
 /// Insert the attachment row (file write happens in the command wrapper).
-pub fn att_insert(conn: &Connection, ws_id: &str, att_id: &str, name: &str, size: i64) -> rusqlite::Result<()> {
+pub fn att_insert(
+    conn: &Connection,
+    ws_id: &str,
+    att_id: &str,
+    name: &str,
+    size: i64,
+) -> rusqlite::Result<()> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
@@ -65,7 +75,10 @@ pub fn att_list(conn: &Connection, ws_id: &str) -> rusqlite::Result<Vec<AttRow>>
 
 /// Store extracted page text and flip the searchable flag.
 pub fn att_index(conn: &Connection, att_id: &str, pages: &[(i64, String)]) -> rusqlite::Result<()> {
-    conn.execute("DELETE FROM attachment_text WHERE att_id = ?1", params![att_id])?;
+    conn.execute(
+        "DELETE FROM attachment_text WHERE att_id = ?1",
+        params![att_id],
+    )?;
     let mut any = false;
     for (page, text) in pages {
         if !text.trim().is_empty() {
@@ -84,7 +97,10 @@ pub fn att_index(conn: &Connection, att_id: &str, pages: &[(i64, String)]) -> ru
 }
 
 pub fn att_delete(conn: &Connection, att_id: &str) -> rusqlite::Result<()> {
-    conn.execute("DELETE FROM attachment_text WHERE att_id = ?1", params![att_id])?;
+    conn.execute(
+        "DELETE FROM attachment_text WHERE att_id = ?1",
+        params![att_id],
+    )?;
     conn.execute("DELETE FROM attachments WHERE att_id = ?1", params![att_id])?;
     Ok(())
 }
@@ -105,9 +121,15 @@ pub fn purge_rows(conn: &Connection, ws_id: &str) -> rusqlite::Result<()> {
 }
 
 /// Case-insensitive LIKE search over page text with a ±80-char snippet.
-pub fn vault_search_rows(conn: &Connection, query: &str, limit: i64) -> rusqlite::Result<Vec<SearchHit>> {
+pub fn vault_search_rows(
+    conn: &Connection,
+    query: &str,
+    limit: i64,
+) -> rusqlite::Result<Vec<SearchHit>> {
     let q = query.trim();
-    if q.is_empty() { return Ok(Vec::new()); }
+    if q.is_empty() {
+        return Ok(Vec::new());
+    }
     let like = format!("%{}%", q);
     let mut stmt = conn.prepare(
         "SELECT a.att_id, a.ws_id, a.name, t.page_no, t.text
@@ -121,7 +143,13 @@ pub fn vault_search_rows(conn: &Connection, query: &str, limit: i64) -> rusqlite
         let name: String = r.get(2)?;
         let page: i64 = r.get(3)?;
         let text: String = r.get(4)?;
-        Ok(SearchHit { att_id, ws_id, name, page, snippet: snippet(&text, q) })
+        Ok(SearchHit {
+            att_id,
+            ws_id,
+            name,
+            page,
+            snippet: snippet(&text, q),
+        })
     })?;
     rows.collect()
 }
@@ -135,16 +163,24 @@ fn snippet(text: &str, q: &str) -> String {
             let start = pos.saturating_sub(80);
             let end = (pos + ql.len() + 80).min(text.len());
             let mut s = String::new();
-            if start > 0 { s.push('…'); }
+            if start > 0 {
+                s.push('…');
+            }
             s.push_str(&text[start..end].trim());
-            if end < text.len() { s.push('…'); }
+            if end < text.len() {
+                s.push('…');
+            }
             s
         }
     }
 }
 
-pub fn safe_ext_pub(name: &str) -> String { safe_ext(name) }
-pub fn att_dir_pub(base: &std::path::Path, ws_id: &str) -> PathBuf { att_dir(base, ws_id) }
+pub fn safe_ext_pub(name: &str) -> String {
+    safe_ext(name)
+}
+pub fn att_dir_pub(base: &std::path::Path, ws_id: &str) -> PathBuf {
+    att_dir(base, ws_id)
+}
 
 #[cfg(test)]
 mod tests {
@@ -153,7 +189,8 @@ mod tests {
 
     fn mem() -> Connection {
         let c = Connection::open_in_memory().unwrap();
-        c.execute_batch(include_str!("../migrations/001_initial.sql")).unwrap();
+        c.execute_batch(include_str!("../migrations/001_initial.sql"))
+            .unwrap();
         c
     }
 
@@ -161,10 +198,18 @@ mod tests {
     fn attach_index_search_roundtrip() {
         let c = mem();
         att_insert(&c, "ws1", "a1", "loss-runs-2024.pdf", 12345).unwrap();
-        att_index(&c, "a1", &[
-            (1, "Claim 44821 slip and fall at the Fresno distribution center".to_string()),
-            (2, "Products recall — private label goods".to_string()),
-        ]).unwrap();
+        att_index(
+            &c,
+            "a1",
+            &[
+                (
+                    1,
+                    "Claim 44821 slip and fall at the Fresno distribution center".to_string(),
+                ),
+                (2, "Products recall — private label goods".to_string()),
+            ],
+        )
+        .unwrap();
         let hits = vault_search_rows(&c, "slip and fall", 10).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].page, 1);
@@ -229,8 +274,7 @@ pub fn attachment_add(
     let path = dir.join(format!("{}.{}", att_id, safe_ext_pub(&name)));
     std::fs::write(&path, &bytes).map_err(|e| format!("could not write file: {e}"))?;
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    att_insert(&conn, &ws_id, &att_id, &name, bytes.len() as i64)
-        .map_err(|e| e.to_string())
+    att_insert(&conn, &ws_id, &att_id, &name, bytes.len() as i64).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -247,8 +291,12 @@ pub fn attachment_get(
 ) -> Result<Vec<u8>, String> {
     let name: String = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        conn.query_row("SELECT name FROM attachments WHERE att_id = ?1", params![&att_id], |r| r.get(0))
-            .map_err(|e| format!("attachment not found: {e}"))?
+        conn.query_row(
+            "SELECT name FROM attachments WHERE att_id = ?1",
+            params![&att_id],
+            |r| r.get(0),
+        )
+        .map_err(|e| format!("attachment not found: {e}"))?
     };
     let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
     // ws_id is derivable from the row, but simpler: search both possible dirs
@@ -257,7 +305,10 @@ pub fn attachment_get(
     if let Ok(entries) = std::fs::read_dir(&att_root) {
         for e in entries.flatten() {
             let candidate = e.path().join(format!("{}.{}", att_id, safe_ext_pub(&name)));
-            if candidate.exists() { found = Some(candidate); break; }
+            if candidate.exists() {
+                found = Some(candidate);
+                break;
+            }
         }
     }
     let path = found.ok_or("attachment file missing from disk")?;
@@ -272,7 +323,12 @@ pub fn attachment_delete(
 ) -> Result<(), String> {
     let name: Option<String> = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        conn.query_row("SELECT name FROM attachments WHERE att_id = ?1", params![&att_id], |r| r.get(0)).ok()
+        conn.query_row(
+            "SELECT name FROM attachments WHERE att_id = ?1",
+            params![&att_id],
+            |r| r.get(0),
+        )
+        .ok()
     };
     if let Some(n) = name {
         let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -310,7 +366,11 @@ pub fn vault_search(
 }
 
 #[tauri::command]
-pub fn vault_delete_ws(app: tauri::AppHandle, db: tauri::State<Db>, ws_id: String) -> Result<(), String> {
+pub fn vault_delete_ws(
+    app: tauri::AppHandle,
+    db: tauri::State<Db>,
+    ws_id: String,
+) -> Result<(), String> {
     let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let dir = att_dir_pub(&base, &ws_id);
     let _ = std::fs::remove_dir_all(&dir);

@@ -1,7 +1,7 @@
 mod db;
 mod dictate;
-mod vault;
 mod files;
+mod vault;
 
 use tauri::Manager;
 
