@@ -38,10 +38,10 @@ export function renderRerate() {
       h += '<div class="fs" data-act="chipApply" data-i="' + si + '" title="Apply this scenario"><div class="fn">' + esc(sc.name) + '</div><div class="fp" data-out="flip.' + sc.id + '"></div></div>';
     });
     h += '</div>';
-    h += '<div class="inline" style="margin-top:6px"><button class="btn small" data-act="chipPrint" title="Print all scenario prices side by side">Print scenario table</button></div>';
+    h += '<div class="inline mt-2"><button class="btn small" data-act="chipPrint" title="Print all scenario prices side by side">Print scenario table</button></div>';
   }
   // CGL premium
-  h += '<div class="card"><div class="card-h gray"><span class="title">CGL premium</span></div><div class="card-b"><div class="inline"><label><input class="cell txt" style="width:15em" data-val="rerate.primaryLabel" value="' + esc(r.primaryLabel) + '" aria-label="Primary label"></label><label>$' + numIn('rerate.primary', r.primary, 'big', 'Primary CGL premium', true) + '</label></div></div></div>';
+  h += '<div class="card"><div class="card-h"><span class="title">CGL premium</span></div><div class="card-b"><div class="inline"><label><input class="cell txt" style="width:15em" data-val="rerate.primaryLabel" value="' + esc(r.primaryLabel) + '" aria-label="Primary label"></label><label>$' + numIn('rerate.primary', r.primary, 'big', 'Primary CGL premium', true) + '</label></div></div></div>';
   // factors
   h += '<div class="card"><div class="card-h"><span class="title">1st million factor</span></div><div class="card-b"><div class="scroll"><table class="grid"><thead><tr><th>Use</th><th>Factor name</th><th class="num">Factor</th><th class="num">1st million w/o auto</th><th class="num">1st million w/ auto</th><th></th></tr></thead><tbody>';
   r.factors.forEach(function (f, i) {
@@ -54,13 +54,13 @@ export function renderRerate() {
     h += '<tr><td>' + txtIn('rerate.autoClasses.' + i + '.label', a.label, 'Class') + '</td><td class="num">' + numIn('rerate.autoClasses.' + i + '.count', a.count, '', 'Count') + '</td><td class="num">' + numIn('rerate.autoClasses.' + i + '.rate', a.rate, '', 'Rate', true) + '</td><td class="num out" data-out="ap.' + a.id + '"></td><td><button class="x" data-act="acDel" data-i="' + i + '" aria-label="Remove class">&times;</button></td></tr>';
   });
   h += '<tr class="sub"><td colspan="3">Auto premium</td><td class="num" data-out="autoPrem"></td><td></td></tr>';
-  h += '<tr class="sub"><td colspan="3"><span class="inline" style="gap:6px">HNOA surcharge ' + numIn('rerate.hnoaPct', r.hnoaPct, 'pctin', 'HNOA percent') + '% of <select data-val="rerate.hnoaBasis" aria-label="HNOA basis"><option value="auto"' + (r.hnoaBasis === 'auto' ? ' selected' : '') + '>auto premium</option><option value="primary"' + (r.hnoaBasis === 'primary' ? ' selected' : '') + '>primary CGL premium</option></select></span></td><td class="num" data-out="hnoa"></td><td></td></tr>';
+  h += '<tr class="sub"><td colspan="3"><span class="inline">HNOA surcharge ' + numIn('rerate.hnoaPct', r.hnoaPct, 'pctin', 'HNOA percent') + '% of <select data-val="rerate.hnoaBasis" aria-label="HNOA basis"><option value="auto"' + (r.hnoaBasis === 'auto' ? ' selected' : '') + '>auto premium</option><option value="primary"' + (r.hnoaBasis === 'primary' ? ' selected' : '') + '>primary CGL premium</option></select></span></td><td class="num" data-out="hnoa"></td><td></td></tr>';
   h += '<tr class="tot"><td colspan="3">Total auto load</td><td class="num" data-out="autoLoad"></td><td></td></tr>';
   h += '</tbody></table></div><div class="addbar"><button class="btn small" data-act="acAdd">Add class</button></div></div></div>';
   // ILF table
   h += '<div class="card"><div class="card-h"><span class="title">ILF factors</span></div><div class="card-b"><div class="scroll"><table class="grid"><thead><tr><th>Use</th><th>ILF name</th>';
   r.limits.forEach(function (l, li) {
-    h += '<th class="num"><div style="display:flex;gap:4px;align-items:center">' + radio('selLimit', l.id, l.id === r.selLimit) + '<input class="cell txt" style="min-width:4.5em" data-val="rerate.limits.' + li + '.label" value="' + esc(l.label) + '" aria-label="Limit label"><button class="x" data-act="limDel" data-i="' + li + '" aria-label="Remove limit">&times;</button></div></th>';
+    h += '<th class="num"><div class="limh">' + radio('selLimit', l.id, l.id === r.selLimit) + '<input class="cell txt" style="min-width:4.5em" data-val="rerate.limits.' + li + '.label" value="' + esc(l.label) + '" aria-label="Limit label"><button class="x" data-act="limDel" data-i="' + li + '" aria-label="Remove limit">&times;</button></div></th>';
   });
   h += '<th></th></tr></thead><tbody>';
   r.ilfs.forEach(function (il, i) {
@@ -71,8 +71,8 @@ export function renderRerate() {
   h += '</tbody></table></div><div class="addbar"><button class="btn small" data-act="ilfAdd">Add ILF row</button><button class="btn small" data-act="limAdd">Add limit / layer</button></div><p class="note">Each column is a lead limit or layer with its own ILFs. The radio in the column header picks the limit for the headline price. Leave an ILF blank (for example Max ILF) until you have it.</p></div></div>';
   // pricing per limit
   r.limits.forEach(function (l, li) {
-    h += '<div class="card"><div class="card-h gray"><span class="title">Re-rated pricing of <span data-out="limLabel.' + l.id + '">' + esc(l.label) + '</span> and comparison to actual UL pricing</span></div><div class="card-b">';
-    h += '<div class="inline" style="margin-bottom:8px"><label>Actual lead <span data-out="limLabel2.' + l.id + '">' + esc(l.label) + '</span> pricing $' + numIn('rerate.limits.' + li + '.actual', l.actual, '', 'Actual pricing', true) + '</label></div>';
+    h += '<div class="card"><div class="card-h"><span class="title">Re-rated pricing of <span data-out="limLabel.' + l.id + '">' + esc(l.label) + '</span> and comparison to actual UL pricing</span></div><div class="card-b">';
+    h += '<div class="inline mb-2"><label>Actual lead <span data-out="limLabel2.' + l.id + '">' + esc(l.label) + '</span> pricing $' + numIn('rerate.limits.' + li + '.actual', l.actual, '', 'Actual pricing', true) + '</label></div>';
     h += '<div class="scroll"><table class="grid"><thead><tr><th>ILF</th><th class="num">ILF</th>';
     r.factors.forEach(function (f) { h += '<th class="num"><span data-out="fl.' + l.id + '.' + f.id + '">' + esc(f.label) + '</span> 1st million</th><th class="num">% from actual</th>'; });
     h += '</tr></thead><tbody>';

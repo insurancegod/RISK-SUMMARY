@@ -100,8 +100,8 @@ function ensureDlg() {
   dlg.id = 'dlgHistory';
   dlg.innerHTML =
     '<div class="dlg-h"><span>Worksheet history</span><button class="btn ghost" data-close>Close</button></div>' +
-    '<div class="dlg-b" style="max-height:70vh;overflow:auto">' +
-    '<div class="inline" style="margin-bottom:10px"><input class="cell txt" id="histLabel" placeholder="Checkpoint label (optional)" style="width:16em"><button class="btn" id="btnCheckpoint">Checkpoint now</button></div>' +
+    '<div class="dlg-b dlg-scroll">' +
+    '<div class="inline mb-2"><input class="cell txt" id="histLabel" placeholder="Checkpoint label (optional)" style="width:16em"><button class="btn" id="btnCheckpoint">Checkpoint now</button></div>' +
     '<div id="histList"></div><div id="histDiff"></div></div>';
   document.body.appendChild(dlg);
   dlg.querySelector('[data-close]').addEventListener('click', function () { closeDlg(dlg); });

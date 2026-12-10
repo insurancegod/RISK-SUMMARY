@@ -833,6 +833,12 @@ a.btn { text-decoration: none; display: inline-block; max-width: 100%; overflow:
    ═══════════════════════════════════════════ */
 @media (max-width: 700px) {
   main { padding: var(--sp-3) var(--sp-2) var(--sp-5) }
+  /* section tools (Up/Down/Duplicate/Remove) can't shrink — let them wrap
+     onto their own line instead of forcing the whole page wider */
+  .card-h { flex-wrap: wrap }
+  /* flex:1 has a 0% basis — give the title a real one so the non-shrinkable
+     tools wrap to their own line instead of crushing the title */
+  .card-h .title { flex: 1 1 50%; min-width: 0 }
   .kv { grid-template-columns: 1fr }
   .kv .row:nth-child(odd) { border-right: 0 }
   .twocol { grid-template-columns: 1fr }
@@ -859,3 +865,7 @@ a.btn { text-decoration: none; display: inline-block; max-width: 100%; overflow:
 /* dialog opt labels */
 .opt-label { width: 6em; flex: none }
 .btn.serif-label { font-family: Georgia, serif }
+
+/* utility classes replacing inline styles */
+.mt-2 { margin-top: var(--sp-2) }
+.limh { display: flex; gap: var(--sp-1); align-items: center }

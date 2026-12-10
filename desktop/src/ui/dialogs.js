@@ -102,7 +102,7 @@ async function openRenewalPicker() {
   const dlg = document.createElement('dialog');
   dlg.innerHTML =
     '<div class="dlg-h"><span>Mark as renewal of…</span><button class="btn ghost" data-close>Close</button></div>' +
-    '<div class="dlg-b" style="max-height:60vh;overflow:auto">' +
+    '<div class="dlg-b dlg-scroll">' +
     (parent
       ? '<div class="histrow"><span class="hlabel">Currently linked to <b>' + esc(parent.name) + '</b></span>' +
         '<button class="btn small ghost" id="rnClear">Clear link</button></div>'
@@ -175,11 +175,11 @@ export function openShortcuts() {
     dlg.id = 'dlgShortcuts';
     dlg.innerHTML =
       '<div class="dlg-h"><span>Keyboard shortcuts</span><button class="btn ghost" data-close>Close</button></div>' +
-      '<div class="dlg-b" style="max-height:70vh;overflow:auto">' +
+      '<div class="dlg-b dlg-scroll">' +
       SHORTCUTS.map(function (grp) {
-        return '<div class="hd" style="font-weight:700;text-transform:uppercase;font-size:.75em;color:var(--muted);margin:10px 0 4px">' + esc(grp[0]) + '</div>' +
+        return '<div class="hd">' + esc(grp[0]) + '</div>' +
           grp[1].map(function (row) {
-            return '<div class="histrow"><span class="hlabel"><kbd style="border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 6px;background:var(--band)">' + esc(row[0]) + '</kbd></span><span class="note">' + esc(row[1]) + '</span></div>';
+            return '<div class="histrow"><span class="hlabel"><kbd>' + esc(row[0]) + '</kbd></span><span class="note">' + esc(row[1]) + '</span></div>';
           }).join('');
       }).join('') +
       '</div>';
