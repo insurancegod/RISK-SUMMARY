@@ -506,11 +506,42 @@ async function cmdE2E() {
   await page.waitForFunction(() => document.getElementById('brandName').textContent.includes('Sample Retail'));
   check('e2e: load example via File dialog', true);
 
-  // 2. Collapse / expand a card
+  // 2. Collapse / expand a card (chevron path)
   await page.click('.card[data-sec="acct"] .chev');
   check('e2e: card collapses',
     await page.locator('.card[data-sec="acct"]').evaluate(el => el.classList.contains('collapsed')));
   await page.click('.card[data-sec="acct"] .chev');
+
+  // 2b. Section header bar collapses on click anywhere (comment 4): first
+  //     click collapses + focuses the title (keyboard target), second click
+  //     expands, third click on the focused title renames.
+  const secCard = '.card[data-sec]:not([data-sec="acct"])';
+  const secTitle = secCard + ' .title';
+  const tbox = await page.locator(secTitle).first().boundingBox();
+  const tx = tbox.x + tbox.width / 2, ty = tbox.y + tbox.height / 2;
+  await page.mouse.click(tx, ty);
+  await page.waitForTimeout(200);
+  check('e2e: header-bar click collapses section',
+    await page.locator(secCard).first().evaluate(el => el.classList.contains('collapsed')));
+  await page.mouse.click(tx, ty);
+  await page.waitForTimeout(200);
+  check('e2e: second header click expands',
+    !(await page.locator(secCard).first().evaluate(el => el.classList.contains('collapsed'))));
+  await page.mouse.click(tx, ty);
+  await page.waitForTimeout(200);
+  check('e2e: third click on focused title edits, no collapse',
+    !(await page.locator(secCard).first().evaluate(el => el.classList.contains('collapsed'))) &&
+    await page.locator(secTitle).first().evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Escape');
+  // keyboard-move path survives: collapse, then Cmd+Shift+Down moves it
+  await page.mouse.click(tx, ty);
+  await page.waitForTimeout(200);
+  const secBefore = await page.evaluate(() => RS.state.sections.map(s => s.title));
+  await page.keyboard.press('Meta+Shift+ArrowDown');
+  await page.waitForFunction((t0) => RS.state.sections[1] && RS.state.sections[1].title === t0[0], secBefore);
+  check('e2e: Cmd+Shift+Down moves a collapsed section', true);
+  await page.keyboard.press('Meta+z');
+  await page.waitForTimeout(200);
 
   // 3. Duplicate -> undo -> remove (⋯ menu; Remove is a two-step arm/confirm)
   const n0 = await page.evaluate(() => RS.state.sections.length);

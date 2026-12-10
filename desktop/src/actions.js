@@ -27,6 +27,23 @@ function closeSecMenus() {
 }
 
 export function wireActionClicks() {
+  // Section-title edit convention (comment 4): the title is contenteditable
+  // and stretches across the header bar, and the whole bar is the collapse
+  // target. Convention: single click collapses/expands; a click on the
+  // ALREADY-FOCUSED title places the caret for renaming. Focus is suppressed
+  // on mousedown over an unfocused title (the browser would otherwise focus
+  // it before the click handler runs); the Account card is exempt.
+  document.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    var t = e.target.closest && e.target.closest('.card-h .title');
+    if (!t) return;
+    var card = t.closest('.card');
+    // only section cards participate in the collapse convention; static
+    // card titles (Re-rate/Sheets) keep native focus/text-selection
+    if (!card || !card.dataset.sec || card.dataset.sec === 'acct') return;
+    if (document.activeElement !== t) e.preventDefault();
+  }, true);
+
   document.addEventListener('click', function (e) {
     // collapse toggle on any card chevron
     var cc = e.target.closest('[data-collapse]');
@@ -46,6 +63,32 @@ export function wireActionClicks() {
       if (willOpen) { wrap.classList.add('open'); mb.setAttribute('aria-expanded', 'true'); }
       e.stopPropagation();
       return;
+    }
+
+    // Click anywhere on a section header bar to collapse/expand (comment 4).
+    // The title is contenteditable and stretches across the bar: click on the
+    // unfocused title collapses and focuses it (so Cmd+Shift+↑/↓ keep
+    // targeting this section); a click on the focused title either edits it
+    // (expanded) or expands the card (collapsed). Grip, ⋯ menu, and open
+    // popover keep their own behaviors.
+    var hdr = e.target.closest('.card-h');
+    if (hdr && !e.target.closest('[data-grip], [data-secmenu], .secmenu-pop')) {
+      var card = hdr.closest('.card');
+      var secId = card && card.dataset.sec;
+      if (secId && secId !== 'acct') {
+        var t = e.target.closest('.title');
+        if (t && document.activeElement === t) {
+          if (card.classList.contains('collapsed')) {
+            toggleCollapsed(secId);
+            card.classList.remove('collapsed');
+          }
+          return;   // expanded + focused: let the click place the caret for rename
+        }
+        toggleCollapsed(secId);
+        card.classList.toggle('collapsed');
+        if (t) t.focus({ preventScroll: true });   // keep the keyboard path targeting this section
+        return;
+      }
     }
     var del = e.target.closest('[data-secdel]');
     if (del) {

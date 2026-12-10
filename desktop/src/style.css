@@ -296,7 +296,7 @@ main {
   background: var(--card);
   border: var(--border);
   border-radius: var(--radius);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-2);
   overflow: hidden;
 }
 .card-h {
@@ -304,7 +304,7 @@ main {
   align-items: center;
   gap: var(--sp-2);
   background: var(--band);
-  padding: var(--sp-2) var(--pad);
+  padding: var(--sp-1) var(--pad);
   border-bottom: var(--border);
 }
 .card-h .title {
@@ -324,7 +324,7 @@ main {
   margin: 0 calc(-1 * var(--sp-1));
   padding: 0 var(--sp-1);
 }
-.card-b { padding: var(--pad) }
+.card-b { padding: var(--sp-2) var(--pad) }
 .card-h .chev {
   border: 0;
   background: none;
@@ -512,7 +512,7 @@ table.grid { border-collapse: collapse; width: 100%; font-size: .95em }
 table.grid th,
 table.grid td {
   border: var(--border);
-  padding: var(--sp-2) 10px;
+  padding: var(--sp-1) 10px;
   vertical-align: middle;
 }
 table.grid th {
@@ -600,16 +600,16 @@ th.edit { outline: none }
 .headline {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
   align-items: center;
   justify-content: space-between;
   background: linear-gradient(180deg, #fff, #fbf7f7);
   border: 1px solid #e5d3d6;
   border-radius: var(--radius);
-  padding: var(--sp-3) var(--sp-4);
-  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-2);
 }
-.headline .big { font-size: 1.9em; font-weight: 700; color: var(--sel-ink) }
+.headline .big { font-size: 1.7em; font-weight: 700; color: var(--sel-ink) }
 .headline .lab { font-size: .8em; text-transform: uppercase; letter-spacing: .05em; color: var(--muted) }
 .formula { font-size: .86em; color: var(--muted); font-variant-numeric: tabular-nums }
 
@@ -633,7 +633,7 @@ th.edit { outline: none }
   flex-wrap: wrap;
   gap: var(--sp-2);
   align-items: center;
-  margin: 0 0 var(--sp-3);
+  margin: 0 0 var(--sp-2);
 }
 .chip {
   display: inline-flex;
