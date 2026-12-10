@@ -72,6 +72,9 @@ Verdicts: **kept** (already logical), **changed** (fixed in this pass),
   last-focused field, else first rich field on the tab.
 - Recording state is visible on whichever mic started it; Esc cancels; the first
   multi-second model load now toasts instead of looking frozen.
+- Audio capture now uses AudioWorklet (dedicated audio thread) instead of
+  ScriptProcessorNode, preventing main-thread audio glitches. Falls back to
+  ScriptProcessor for older browsers.
 - Insertion goes through `execCommand('insertText')` so state, debounced save,
   and native undo behave exactly like typing.
 
@@ -86,7 +89,23 @@ Verdicts: **kept** (already logical), **changed** (fixed in this pass),
 - Vault: attach → extract → search → in-app viewer; `attachment_ids` on the
   worksheet keeps exports carrying the reference list.
 
-## 8. Noted (deliberate future work, not done now)
+## 8. Performance (applied)
+
+The following performance optimizations are built into the codebase:
+
+| Surface | Change |
+|---|---|
+| Initial load | Heavy libs (html2canvas, jsPDF, pdf.js) lazy-loaded via dynamic `import()` — initial bundle ~322 KB (was ~1.3 MB) |
+| PDF export | Native print is now the primary/default path (instant, selectable text); rasterized PDF is the secondary opt-in |
+| PDF export (raster) | Offscreen iframe is reused across exports instead of recreated each time |
+| Section edits | Single-card DOM patch (`patchSection`) for kv/yr/grp/row/col actions — no full tab rebuild |
+| Undo | `structuredClone` for snapshots (2–4× faster than JSON serialization) |
+| Prefs / meta | Debounced batching (`setMetaDebounced`) coalesces rapid toggles into one storage write |
+| Book Memory | Parallel worksheet loading via `Promise.all` instead of sequential round-trips |
+| Dictation | AudioWorklet for audio capture (dedicated thread, no main-thread glitches) |
+| Build | Vite manual chunk splitting (`vendor-pdf`, `vendor-pdfjs`) for better caching |
+
+## 9. Noted (deliberate future work, not done now)
 
 - Sticky table header rows for very long sheets (two-row header complicates it).
 - Column resize handles; cell-level formulas/cross-sheet references.

@@ -19,6 +19,7 @@ npm run tauri dev                      # run app with hot reload (vite on port 1
 npm run tauri build                    # release installers (.dmg/.msi/.AppImage) in src-tauri/target/release/bundle/
 npx tauri build --debug --bundles app  # fast verification build (~1-2 min; NOTE: `npm run tauri build --debug` does NOT work — npm eats the flag)
 npm run dev                            # frontend-only in a browser (falls back to localStorage)
+npm run build                          # vite production build only (~1s) — verifies JS compiles
 cd src-tauri && cargo check            # Rust compile check
 cd src-tauri && cargo test             # Rust unit tests (dictation transcription test skips without the speech model; see below)
 
@@ -45,19 +46,35 @@ The entire app state is one JSON object (`state.S`): `{v, id, created, updated, 
 
 - **Single source of truth**: `core/state.js` exports `state` (mutable object: `S`, `prefs`, `myDefaults`, `collapsed`, `curTab`). Mutate `state.S` directly; call `changed()` after edits (debounced save) or `saveNow()` to force.
 - **data-attribute protocol**: views render HTML with `data-rich` / `data-txt` / `data-cell` / `data-num` / `data-val` / `data-sel` attributes; `ui/inputs.js` handles all input/change/paste/keydown globally and writes into `state.S` via path setters. New editable fields must follow this protocol, not add per-element listeners.
-- **Render = full innerHTML rebuild**: `views/tabs.js render()` re-renders the active tab from state. Keystrokes never re-render (they mutate state silently); only `recalc()` updates re-rate output cells in place. Structural actions in `actions.js` end with `changed(); render()`.
+- **Render = full innerHTML rebuild with targeted patches**: `views/tabs.js render()` re-renders the active tab from state. Keystrokes never re-render (they mutate state silently); only `recalc()` updates re-rate output cells in place. Structural actions in `actions.js` end with `changed(); render()`, **but** section-local actions (kvAdd, kvDel, yrAdd, yrDel, grpAdd, grpDel, rowAdd, rowDel, colAdd, colDel) use `patchSection(i)` from `views/summary.js` — a targeted DOM update that rebuilds only the changed card's body instead of the entire tab. `patchSection` falls back to full `render()` if the card isn't found (e.g. wrong tab).
 - **Actions**: `[data-act]` buttons dispatch through the `acts` map in `actions.js`. An action that bails mid-way must `return false` (dispatcher pops the undo snapshot via `popSnapshot()`).
 - **Tables are spreadsheet-like**: `views/table.js` renders column letters (`th.colh[data-hcol]`) and row numbers (`td.gut[data-gut]`) plus `data-tbl` on each table; `ui/selection.js` keeps ephemeral selection state (never in the worksheet JSON), paints highlights, shows a floating `#seltbar` toolbar, and answers the document `copy` event with TSV + HTML clipboard data. Row/column moves splice `cols`/`rows` (cells are keyed by column id, so reordering cols moves data with them) and snapshot for undo.
 - **Paste pipeline** (`ui/inputs.js`): into table cells — Excel TSV → Word/HTML tables (`gridFromHtmlTable`) → CSV (`csvToTsv`, quoted fields); column mapping follows the visible `cols` array, not cells-object key order. Into rich fields — sanitized HTML, or plain text run through `unwrapProse` (repairs PDF line wraps and split hyphens, keeps blank-line paragraphs).
 - **Section reorder**: pointer-event drag (`wireSectionDrag` in `views/summary.js`) snapshots before moving, so Cmd+Z reverses it; Up/Down buttons are the keyboard/touch path. (Pointer events, not HTML5 DnD — headless browsers never start a native drag from synthetic input.)
 - **Dictation is keyboard-only by design**: Cmd+Shift+Space funnels through `core/dictation.js toggle()` (target = last-focused editable, else first rich field on the tab); the expanded format bar advertises the key; there are deliberately no mic buttons.
 - **Format bar is expandable** (`ui/formatbar.js`): compact core row + animated "More" row (open state persisted in meta `fmtbar`); keyboard shortcuts route through the exported `fmtCommand()`; Cmd+/ opens the shortcut sheet (`openShortcuts` in `ui/dialogs.js`). New shortcuts: ⌘⇧L/⌘⇧O lists, ⌘⇧H highlight, ⌘⇧X strike, ⌘⇧K clear, ⌘⇧↑/↓ move section, ⌘⇧A add row.
-- **Undo**: `core/undo.js` snapshots `JSON.stringify(state.S)` before structural edits (Cmd+Z/Y outside inputs). Typing uses native per-field undo.
-- **Storage is dual-backend**: `io/storage.js` detects `window.__TAURI_INTERNALS__` → invokes Rust commands (`ws_list/ws_get/ws_save/ws_delete/meta_get/meta_set`); otherwise localStorage with `rs.v1.*` keys — deliberately the same keys as the legacy web version so browser data carries over. All storage functions are async in both modes.
+- **Undo**: `core/undo.js` snapshots `state.S` before structural edits (Cmd+Z/Y outside inputs). Snapshots use `structuredClone` (via `clone()` from `utils.js`, 2–4× faster than `JSON.parse(JSON.stringify())`) with a `JSON.stringify` hash only for the dedup check. Stack stores `{snap: clonedObject, hash: string}` pairs. Typing uses native per-field undo.
+- **Clone helper**: `utils.js clone()` uses native `structuredClone` with a `JSON.parse(JSON.stringify())` fallback for older runtimes. All code that deep-copies state uses this — don't call `JSON.parse(JSON.stringify())` directly.
+- **Storage is dual-backend**: `io/storage.js` detects `window.__TAURI_INTERNALS__` → invokes Rust commands (`ws_list/ws_get/ws_save/ws_delete/meta_get/meta_set`); otherwise localStorage with `rs.v1.*` keys — deliberately the same keys as the legacy web version so browser data carries over. All storage functions are async in both modes. A **debounced** variant `setMetaDebounced(key, value)` coalesces rapid pref writes (collapse toggle, tab switch, flip mode) into a single 200ms batch; `flushMeta()` forces any pending batch immediately (called on `pagehide`/`visibilitychange`). Use `setMetaDebounced` for non-critical prefs; use `setMeta` for data that must land immediately.
+- **Parallel worksheet loading**: `core/memory.js rebuildIndex()` loads all worksheets concurrently via `Promise.all` (was sequential). The chunk cache per-worksheet avoids re-reading unchanged worksheets.
 
 ### PDF (two paths, one builder)
 
-`pdf/build.js buildHtml(scope, skip)` produces fixed-layout HTML; `pdf/make.js` rasterizes it with html2canvas and assembles with jsPDF (headers/footers/page numbers); `pdf/print.js` injects it for the platform print engine (selectable text). Both are wired in `pdf/dialog.js`. jspdf must stay ≥ 4.2.1 (security advisories affect ≤ 4.2.0).
+`pdf/build.js buildHtml(scope, skip)` produces fixed-layout HTML.
+
+**Native print** (default, primary button): `pdf/print.js` injects the HTML into the platform print engine — instant, text stays selectable/searchable, small file. This is the recommended path for most users.
+
+**Rasterized PDF** (secondary button): `pdf/make.js` rasterizes the HTML with html2canvas and assembles with jsPDF (headers/footers/page numbers). Use when pixel-perfect layout fidelity matters more than file size.
+
+Both paths are wired in `pdf/dialog.js`. jspdf must stay ≥ 4.2.1 (security advisories affect ≤ 4.2.0).
+
+**Lazy loading**: html2canvas, jspdf, and pdfjs-dist are all loaded via dynamic `import()` — they are not in the initial bundle. Vite splits them into separate chunks (`vendor-pdf` ~595 KB, `vendor-pdfjs` ~491 KB) fetched only on first use (PDF export or vault open). The initial app bundle is ~322 KB (was ~1.3 MB before the split).
+
+**Reusable iframe**: `pdf/make.js` maintains a singleton offscreen iframe (`_pdfFrame`) that's created once and reused across exports. Between exports the frame's content is cleared, not the frame destroyed — avoids repeated iframe creation/layout costs.
+
+### Vite build configuration
+
+`vite.config.js` uses `build.rollupOptions.output.manualChunks` to split heavy vendor libraries into separate chunks (`vendor-pdf`: jspdf + html2canvas; `vendor-pdfjs`: pdfjs-dist). Combined with dynamic `import()`, this ensures these chunks are only fetched when the user actually opens the PDF export dialog or Loss Run Vault. The main app bundle contains only application code (~114 KB gzipped to ~37 KB).
 
 ### Rust backend (src-tauri/)
 
@@ -69,7 +86,8 @@ The entire app state is one JSON object (`state.S`): `{v, id, created, updated, 
 
 ### Dictation (feature 1 of the v2.1 plan)
 
-- Frontend: `core/dictation.js` — mic buttons are `[data-mic="<path>"]` (rendered by `views/summary.js` on section headers + account fields); recording via ScriptProcessor → OfflineAudioContext resample → WAV encode → `dictate_transcribe` → transcript inserted with `execCommand('insertText')` so the normal input handler covers state/save/undo. Hotkey Cmd+Shift+Space toggles; Esc cancels. Browser mode: buttons render, clicks toast "requires the desktop app".
+- Frontend: `core/dictation.js` — mic buttons are `[data-mic="<path>"]` (rendered by `views/summary.js` on section headers + account fields); recording via **AudioWorklet** (preferred, runs on a dedicated audio thread) with a **ScriptProcessorNode** fallback for older browsers → OfflineAudioContext resample → WAV encode → `dictate_transcribe` → transcript inserted with `execCommand('insertText')` so the normal input handler covers state/save/undo. Hotkey Cmd+Shift+Space toggles; Esc cancels. Browser mode: buttons render, clicks toast "requires the desktop app".
+- The AudioWorklet processor source is embedded inline (`RECORDER_PROCESSOR_SRC`) to avoid a separate file — it's registered as a blob URL at recording start. The processor transfers Float32Array buffers to the main thread with zero-copy (`postMessage(copy, [copy.buffer])`).
 - Tests: `cargo test` in src-tauri covers WAV parsing/resampling always; `transcribes_speech_fixture` transcribes `src-tauri/tests/fixtures/dictation-sample.wav` and **skips** unless a model exists (`RS_WHISPER_MODEL` env or the app-data default). The driver flow only asserts mic-button presence + graceful browser-mode toast (headless Chrome has no mic).
 
 ### Other non-obvious details
@@ -77,4 +95,53 @@ The entire app state is one JSON object (`state.S`): `{v, id, created, updated, 
 - `window.RS` in main.js is a compat surface for the legacy tests and debugging — keep it updated if you rename public functions.
 - Rich-text paste is whitelist-sanitized (`core/sanitize.js`); don't widen `OK_TAGS`/`OK_CSS` casually.
 - Folder buttons (`#folderRow`) are hidden in Tauri mode (native dialogs replace File System Access API); don't wire them for desktop.
-- The web build inlines `vendor/` libs; the desktop app uses npm `html2canvas` + `jspdf` instead.
+- The web build inlines `vendor/` libs; the desktop app uses npm `html2canvas` + `jspdf` + `pdfjs-dist` instead.
+- `vault.js` is statically imported by `main.js` (for `wireVault` boot) but also dynamically imported by `ui/dialogs.js`. Vite warns about this but the chunking is still correct — the heavy lib (`pdfjs-dist`) inside vault.js is lazy-loaded via `async function pdfjs()`, so it's split into its own chunk regardless.
+
+## Performance architecture (optimizations applied)
+
+These are the ten performance optimizations built into the codebase. Understanding them is critical before making changes — some touch the core edit/render/storage loop.
+
+### 1. Lazy-loaded heavy libraries
+
+`html2canvas`, `jspdf`, and `pdfjs-dist` are **not** in the initial bundle. They use `await import(...)` at the call site:
+- `pdf/make.js`: `loadPdfLibs()` does dynamic imports of html2canvas + jspdf, cached in singletons.
+- `core/vault.js`: `async function pdfjs()` does dynamic import of pdfjs-dist, cached.
+
+If you add a new heavy dependency, follow this pattern — never static-import it at module scope.
+
+### 2. Native print as default PDF path
+
+The PDF dialog's primary button is now "Print / save as PDF" (native platform print engine). The rasterized html2canvas + jsPDF path is the secondary "Rasterized PDF" button. This is in `index.html` button order + styling.
+
+### 3. structuredClone for undo snapshots
+
+`core/undo.js` stores `{snap: clonedObject, hash: string}` pairs. The snapshot itself uses `clone()` (which calls `structuredClone`); `JSON.stringify` is only used for the dedup hash comparison (cheap string equality). Both undo and redo stacks use the same format.
+
+### 4. Targeted DOM patches for section-local actions
+
+`views/summary.js` exports `patchSection(i)` which rebuilds only one card's `.card-b` innerHTML. `actions.js` uses this for `kvAdd`, `kvDel`, `yrAdd`, `yrDel`, `grpAdd`, `grpDel`, `rowAdd`, `rowDel`, `colAdd`, `colDel` when the action path matches `sections.N...` and the current tab is `summary`. Everything else (section add/delete/duplicate, tab switches, re-rate changes) still does full `render()`.
+
+### 5. Debounced meta batching
+
+`io/storage.js` exports `setMetaDebounced(key, value)` which buffers writes and flushes after 200ms of inactivity. Used by: collapse toggle (`state.js`), tab switch (`tabs.js`), flip mode (`actions.js`). `flushMeta()` forces a write immediately — called on `pagehide` and `visibilitychange` in `main.js`. Use `setMeta` (immediate) for data that must persist right now (e.g. `mydefaults`); use `setMetaDebounced` for rapid toggles.
+
+### 6. Vite manual chunk splitting
+
+`vite.config.js` `build.rollupOptions.output.manualChunks` splits `jspdf` + `html2canvas` into `vendor-pdf` and `pdfjs-dist` into `vendor-pdfjs`. These chunks are fetched lazily. Result: initial bundle dropped from ~1.3 MB to ~322 KB.
+
+### 7. structuredClone over JSON round-trip
+
+`utils.js clone()` uses native `structuredClone` (available in all Tauri targets: Safari 15.4+, Chromium 98+) with a JSON fallback. This is used everywhere that deep-copies state: `calc.js scenarioSetup()`, `actions.js rrReset/rrSaveDefaults/chipSave`, `undo.js` snapshots, `defaults.js newWorksheet`. Never use `JSON.parse(JSON.stringify(obj))` directly.
+
+### 8. AudioWorklet for dictation
+
+`core/dictation.js` uses AudioWorklet (inline processor via blob URL) to capture audio on a dedicated thread. This prevents main-thread audio glitches during recording. Falls back to ScriptProcessorNode if `actx.audioWorklet` is unavailable. The processor transfers Float32Array buffers with zero-copy (`postMessage(data, [data.buffer])`).
+
+### 9. Reusable PDF iframe
+
+`pdf/make.js` creates one offscreen iframe (`_pdfFrame`) on first PDF export and reuses it for all subsequent exports. The frame's `#flow` content is cleared between exports (`innerHTML = ''`) instead of destroying and recreating the frame. `getFrame()` checks if the cached frame is still in the DOM (it could have been removed externally).
+
+### 10. Parallel worksheet loading for Book Memory
+
+`core/memory.js rebuildIndex()` loads all worksheets concurrently via `Promise.all(ix.map(async ...))`. Previously it was a sequential `for...of` loop with N round-trips. Combined with the per-worksheet chunk cache (only re-reads worksheets whose `updated` stamp changed), startup cost drops dramatically for large worksheet collections.

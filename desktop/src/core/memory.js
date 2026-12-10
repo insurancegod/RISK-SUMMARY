@@ -64,6 +64,11 @@ export function extractChunks(ws) {
 let index = [];
 let builtAt = 0;
 const CACHE_MS = 15000;
+// Per-worksheet chunk cache keyed by the row's `updated` stamp. With hundreds
+// of saved summaries, rebuilding means re-reading and re-parsing EVERY
+// worksheet; the cache makes a rebuild one cheap list query plus only the
+// worksheets whose content actually changed.
+const chunkCache = {};
 
 // The corpus excludes the live worksheet (callers pass excludeWsId), so it
 // only changes when OTHER worksheets change — rare. Cache the build for a
@@ -73,17 +78,36 @@ export async function rebuildIndex(force) {
   if (!force && Date.now() - builtAt < CACHE_MS) return;
   try {
     const ix = await listWorksheets();
-    const all = [];
-    for (const x of ix) {
+    const seen = {};
+    ix.forEach(function (x) { seen[x.id] = true; });
+
+    // Load all worksheets in parallel (was sequential — N round-trips → 1 batch).
+    const results = await Promise.all(ix.map(async function (x) {
+      const hit = chunkCache[x.id];
+      if (hit && hit.updated === x.updated) return hit.chunks;
       const ws = await loadWorksheet(x.id);
-      if (ws) all.push.apply(all, extractChunks(ws));
-    }
+      if (ws) {
+        const chunks = extractChunks(ws);
+        chunkCache[x.id] = { updated: x.updated, chunks: chunks };
+        return chunks;
+      } else {
+        delete chunkCache[x.id];
+        return null;
+      }
+    }));
+
+    const all = [];
+    results.forEach(function (chunks) { if (chunks) all.push.apply(all, chunks); });
+    Object.keys(chunkCache).forEach(function (k) { if (!seen[k]) delete chunkCache[k]; });
     index = all;
     builtAt = Date.now();
   } catch (e) { /* keep the previous index on failure */ }
 }
 
-export function invalidateIndex() { builtAt = 0; }
+export function invalidateIndex() {
+  builtAt = 0;
+  Object.keys(chunkCache).forEach(function (k) { delete chunkCache[k]; });
+}
 
 /* ---------- scoring ---------- */
 

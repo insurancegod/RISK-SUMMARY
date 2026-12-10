@@ -2,6 +2,7 @@
 node_modules/
 dist/
 desktop/dist/
+desktop/portable/
+desktop/*.zip
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
-unsloth-tmp/

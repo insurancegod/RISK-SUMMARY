@@ -16,12 +16,12 @@ export function fmtState() {
   const on = lastRich && document.body.contains(lastRich);
   bar.classList.toggle('disabled', !on);
   ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].forEach(function (c) {
-    const b = bar.querySelector('[data-cmd="' + c + '"]');
-    if (b) {
+    // the strip and the expanded panel each carry a copy of the command
+    $$('[data-cmd="' + c + '"]', bar).forEach(function (b) {
       let st = false;
       try { st = on && document.queryCommandState(c); } catch (e) { }
       b.classList.toggle('on', !!st);
-    }
+    });
   });
 }
 
@@ -57,18 +57,28 @@ export function fmtCommand(cmd, v) {
 }
 
 export function wireFormatBar() {
-  // Expand / collapse ("More" row), persisted across sessions.
+  // Expand / collapse the vertical panel; state persisted across sessions.
   const bar = $('#fmtbar');
   const exp = $('#fmtExpand');
+  const col = $('#fmtCollapse');
   function setOpen(open, persist) {
     bar.classList.toggle('open', open);
-    exp.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (exp) exp.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (col) col.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (persist) setMeta('fmtbar', open ? 'open' : '');
   }
-  exp.addEventListener('click', function () {
-    setOpen(!bar.classList.contains('open'), true);
-  });
+  if (exp) exp.addEventListener('click', function () { setOpen(true, true); });
+  if (col) col.addEventListener('click', function () { setOpen(false, true); });
   getMeta('fmtbar').then(function (v) { setOpen(v === 'open', false); });
+
+  // The rail is sticky under the topbar; publish the topbar height as a CSS
+  // var so the rail never slides underneath it (topbar wraps on narrow widths).
+  function setTopH() {
+    const tb = $('.topbar');
+    document.documentElement.style.setProperty('--topH', tb ? tb.offsetHeight + 'px' : '0px');
+  }
+  setTopH();
+  window.addEventListener('resize', setTopH);
 
   document.addEventListener('selectionchange', function () {
     const s = getSelection();

@@ -2,7 +2,7 @@
 
 import { state, setStatus } from '../core/state.js';
 import { $, $$ } from '../core/utils.js';
-import { setMeta } from '../io/storage.js';
+import { setMeta, setMetaDebounced } from '../io/storage.js';
 import { renderSummary } from './summary.js';
 import { renderRerate } from './rerate.js';
 import { renderSheet } from './sheets.js';
@@ -46,7 +46,7 @@ export function render() {
   $$('.tab').forEach(function (t) {
     const on = t.dataset.tab === state.curTab;
     t.classList.toggle('on', on);
-    if (on) setMeta('lasttab', state.curTab);
+    if (on) setMetaDebounced('lasttab', state.curTab);
     const b = t.querySelector('.dot');
     if (b) b.classList.toggle('show', !on && tabHasData(t.dataset.tab));
   });

@@ -44,14 +44,32 @@ and `meta` (prefs, saved re-rate defaults, UI state). Schema:
 ## Layout
 
     src/
-      main.js            boot + wiring
-      core/              state, defaults, calc, sanitize, undo, utils
-      io/                storage (SQLite via Tauri / localStorage fallback),
+      main.js            boot + wiring (flushes debounced meta on pagehide)
+      core/              state, defaults, calc, sanitize, undo, utils, memory, dictation, vault
+      io/                storage (SQLite via Tauri / localStorage fallback, debounced meta batching),
                          file-ops (JSON import/export, native dialogs)
       ui/                shell dialogs, format bar, inputs, toasts, modals
-      views/             summary / rerate / sheets / tabs renderers
-      pdf/               fixed-layout HTML builder, jsPDF assembly, print path
+      views/             summary / rerate / sheets / tabs renderers + targeted patchSection
+      pdf/               fixed-layout HTML builder, lazy-loaded jsPDF assembly, native print path
     src-tauri/
       src/db.rs          SQLite commands (ws_*, meta_*)
       src/files.rs       native save/open dialogs
       migrations/        schema
+
+## Performance architecture
+
+Heavy vendor libraries are **not** in the initial bundle (~322 KB). They are
+lazy-loaded via dynamic `import()` and split into separate Vite chunks:
+
+| Chunk | Size | Loaded when |
+|---|---|---|
+| Main app (`index-*.js`) | ~114 KB | Always (boot) |
+| `vendor-pdf` (html2canvas + jsPDF) | ~595 KB | First PDF export |
+| `vendor-pdfjs` (pdf.js) | ~491 KB | First vault open |
+
+Other optimizations: native print as the default PDF path, targeted DOM
+patches for single-section edits (no full tab rebuild), `structuredClone` for
+undo snapshots, debounced meta writes, AudioWorklet dictation, parallel
+worksheet loading for Book Memory, and a reusable offscreen PDF iframe.
+
+See `CLAUDE.md` (repo root) for the full architecture reference.

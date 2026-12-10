@@ -28,6 +28,43 @@ export async function setMeta(key, value) {
   try { localStorage.setItem(LS + key, String(value)); return true; } catch (e) { return false; }
 }
 
+/* ---------- debounced meta batching ---------- */
+
+// Collect rapid setMeta calls into a single batch flush. Avoids N synchronous
+// SQLite writes for rapid pref toggles (collapse, tab switch, flip mode).
+var _metaBuf = {};
+var _metaT = null;
+
+export function setMetaDebounced(key, value) {
+  _metaBuf[key] = String(value);
+  clearTimeout(_metaT);
+  _metaT = setTimeout(_flushMeta, 200);
+}
+
+// Immediately flush any pending meta writes (call before unload, etc.).
+export function flushMeta() {
+  if (_metaT) { clearTimeout(_metaT); _metaT = null; }
+  return _flushMeta();
+}
+
+async function _flushMeta() {
+  var keys = Object.keys(_metaBuf);
+  if (!keys.length) return;
+  var batch = {};
+  keys.forEach(function (k) { batch[k] = _metaBuf[k]; });
+  _metaBuf = {};
+  if (isTauri) {
+    for (var k in batch) {
+      try { await invoke('meta_set', { key: k, value: batch[k] }); } catch (e) { /* best-effort */ }
+    }
+    return true;
+  }
+  try {
+    for (var k2 in batch) localStorage.setItem(LS + k2, batch[k2]);
+    return true;
+  } catch (e) { return false; }
+}
+
 /* ---------- worksheets ---------- */
 
 // [{id, name, updated}] newest first.

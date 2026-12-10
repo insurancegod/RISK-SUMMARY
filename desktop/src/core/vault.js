@@ -4,15 +4,24 @@
 // filesystem); the topbar button is hidden in browser mode.
 
 import { invoke } from '@tauri-apps/api/core';
-import * as pdfjsLib from 'pdfjs-dist';
 import { state, changed } from './state.js';
 import { $, esc, uid } from './utils.js';
 import { isTauri } from '../io/storage.js';
 import { toast } from '../ui/toast.js';
 import { closeDlg } from '../ui/modal.js';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+// Lazy-load pdf.js only when the vault is actually used — avoids bundling
+// the 1.2 MB worker + parser into the initial load. Vite splits it into
+// a separate chunk that's fetched on first call.
+let _pdfjsLib = null;
+async function pdfjs() {
+  if (!_pdfjsLib) {
+    _pdfjsLib = await import('pdfjs-dist');
+    _pdfjsLib.GlobalWorkerOptions.workerSrc =
+      new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+  }
+  return _pdfjsLib;
+}
 
 let vaultDlg = null, viewDlg = null;
 let docCache = {};          // attId -> pdf.js document promise
@@ -21,7 +30,8 @@ let viewState = { attId: null, page: 1, pages: 0 };
 /* ---------- extraction ---------- */
 
 async function extractPages(bytes) {
-  const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: bytes }).promise;
   const pages = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
@@ -161,8 +171,9 @@ async function doSearch() {
 async function getDoc(attId) {
   if (!docCache[attId]) {
     docCache[attId] = (async function () {
+      const lib = await pdfjs();
       const bytes = await invoke('attachment_get', { attId: attId });
-      return pdfjsLib.getDocument({ data: new Uint8Array(bytes) }).promise;
+      return lib.getDocument({ data: new Uint8Array(bytes) }).promise;
     })();
   }
   return docCache[attId];

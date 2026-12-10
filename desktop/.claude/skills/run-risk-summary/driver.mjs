@@ -88,6 +88,11 @@ async function cmdFlow() {
   // 1. Load example data through the real UI path (File dialog -> Load example)
   await page.click('#btnFile');
   await page.waitForSelector('#dlgFile[open]');
+  await page.fill('#wsSearch', 'zzz-none');
+  await page.waitForFunction(() => document.querySelectorAll('#wslist li').length === 0);
+  const cnt0 = await page.locator('#wsCount').textContent();
+  check('worksheet search filters + counts', /0 of 0/.test(cnt0), cnt0);
+  await page.fill('#wsSearch', '');
   await page.click('#btnExample');
   await page.waitForFunction(() => document.getElementById('brandName').textContent.includes('Sample Retail'));
   check('load example via File dialog', true);
@@ -480,7 +485,7 @@ async function cmdE2E() {
   await page.click(rich);
   await page.type(rich, 'Bold me');
   await page.keyboard.press('Meta+a');
-  await page.click('[data-cmd="bold"]');
+  await page.locator('[data-cmd="bold"]').first().click();
   check('e2e: bold applies to selection',
     await page.evaluate((i) => /<(b|strong)>/i.test(RS.state.sections[i].html), richIdx));
   // Clear lives in the expandable "More" row — open the bar first.
@@ -612,6 +617,25 @@ async function cmdE2E() {
   }, readFileSync(wsPath, 'utf8'));
   await page.waitForFunction((id) => RS.state.id === id, curId);
   check('e2e: worksheet re-imported from JSON', true);
+
+  // search at volume: a second saved worksheet, filter down, count, clear
+  await page.evaluate(() => {
+    const ws = { v: 1, id: 'seed2', created: Date.now(), updated: Date.now(),
+      header: [{ id: 'h1', k: 'Account', v: 'Seeded Co.' }], sections: [], rerate: {}, sheets: {} };
+    localStorage.setItem('rs.v1.ws.seed2', JSON.stringify(ws));
+    const ix = JSON.parse(localStorage.getItem('rs.v1.index') || '[]');
+    ix.unshift({ id: 'seed2', name: 'Seeded Co.', updated: Date.now() });
+    localStorage.setItem('rs.v1.index', JSON.stringify(ix));
+  });
+  await page.click('#btnFile');
+  await page.waitForSelector('#dlgFile[open]');
+  await page.fill('#wsSearch', 'Seeded');
+  await page.waitForFunction(() => document.querySelectorAll('#wslist li').length === 1);
+  const cnt = await page.locator('#wsCount').textContent();
+  check('e2e: worksheet search filters at volume', /1 of 2/.test(cnt), cnt);
+  await page.fill('#wsSearch', '');
+  await page.waitForFunction(() => document.querySelectorAll('#wslist li').length === 2);
+  await page.click('#dlgFile [data-close]');
   // (the import closes the File dialog itself via adoptWsFile's saveNow chain)
 
   // 10. Style prefs + full persistence across reload

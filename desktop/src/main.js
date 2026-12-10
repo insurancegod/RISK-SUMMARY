@@ -2,7 +2,7 @@
 // wire every interaction, render.
 
 import './style.css';
-import { initStorage, getMeta } from './io/storage.js';
+import { initStorage, getMeta, flushMeta } from './io/storage.js';
 import { state, saveNow, updateBrand, setStatus } from './core/state.js';
 import { newWorksheet, wsName } from './core/defaults.js';
 import { calc } from './core/calc.js';
@@ -67,10 +67,10 @@ async function boot() {
   });
   rebuildIndex();
 
-  // Flush pending saves when the window goes away.
-  window.addEventListener('pagehide', function () { saveNow(); });
+  // Flush pending saves and batched meta when the window goes away.
+  window.addEventListener('pagehide', function () { saveNow(); flushMeta(); });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') saveNow();
+    if (document.visibilityState === 'hidden') { saveNow(); flushMeta(); }
   });
 
   // Compatibility surface for tests/debugging (mirrors the web build's window.RS).

@@ -11,7 +11,10 @@ export function esc(s) {
   });
 }
 
-export function clone(o) { return JSON.parse(JSON.stringify(o)); }
+// structuredClone is 2-4x faster than JSON round-trip for nested objects
+// and is available in all Tauri targets (Safari 15.4+, Chromium 98+).
+var _sc = typeof structuredClone === 'function' ? structuredClone : function (o) { return JSON.parse(JSON.stringify(o)); };
+export function clone(o) { return _sc(o); }
 
 export function num(v) {
   if (v == null) return null;

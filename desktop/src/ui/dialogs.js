@@ -49,18 +49,33 @@ async function updateBackupNote() {
 
 /* ---------- worksheet list ---------- */
 
+// Search filter for books with hundreds of saved worksheets: the list only
+// ever shows matches, with a visible "n of m" count.
+let wsQuery = '';
+
 async function renderWsList() {
   await saveNow();
   await updateBackupNote();
   const ix = await listWorksheets();
-  $('#wslist').innerHTML = ix.map(function (x) {
-    return '<li class="' + (x.id === state.S.id ? 'cur' : '') + '">' +
-      '<span class="nm">' + esc(x.name) + '<br><small>' + new Date(x.updated).toLocaleString() + '</small></span>' +
-      (x.id === state.S.id
-        ? '<small>Open</small>'
-        : '<button class="btn small" data-ws-open="' + x.id + '">Open</button>') +
-      '<button class="btn small ghost danger" data-ws-del="' + x.id + '">Delete</button></li>';
-  }).join('');
+  const q = wsQuery.trim().toLowerCase();
+  const shown = q
+    ? ix.filter(function (x) {
+        return (x.name || '').toLowerCase().indexOf(q) >= 0 ||
+               (x.id || '').toLowerCase().indexOf(q) >= 0;
+      })
+    : ix;
+  const cnt = $('#wsCount');
+  if (cnt) cnt.textContent = shown.length + ' of ' + ix.length;
+  $('#wslist').innerHTML = shown.length
+    ? shown.map(function (x) {
+        return '<li class="' + (x.id === state.S.id ? 'cur' : '') + '">' +
+          '<span class="nm">' + esc(x.name) + '<br><small>' + new Date(x.updated).toLocaleString() + '</small></span>' +
+          (x.id === state.S.id
+            ? '<small>Open</small>'
+            : '<button class="btn small" data-ws-open="' + x.id + '">Open</button>') +
+          '<button class="btn small ghost danger" data-ws-del="' + x.id + '">Delete</button></li>';
+      }).join('')
+    : '<li><span class="note">No worksheet matches &quot;' + esc(wsQuery.trim()) + '&quot;.</span></li>';
 }
 
 /* ---------- renewal pairing (Time Machine) ---------- */
@@ -187,6 +202,20 @@ export function wireDialogs() {
   });
 
   $('#btnRenewal').addEventListener('click', openRenewalPicker);
+
+  // Worksheet search: filter as you type; Enter opens the first match.
+  const wsSearch = $('#wsSearch');
+  if (wsSearch) {
+    wsSearch.addEventListener('input', function () {
+      wsQuery = wsSearch.value;
+      renderWsList();
+    });
+    wsSearch.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      const first = $('#wslist [data-ws-open]');
+      if (first) { e.preventDefault(); first.click(); }
+    });
+  }
 
   // Style dialog (font + density prefs). The button existed with its dialog
   // and prefs wiring but nothing opened it — a dead topbar button.

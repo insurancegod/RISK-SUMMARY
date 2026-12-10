@@ -7,10 +7,11 @@ import { FACTORY_RERATE, table, yrs } from './core/defaults.js';
 import { scenarioSetup } from './core/calc.js';
 import { snapshot, popSnapshot } from './core/undo.js';
 import { render } from './views/tabs.js';
+import { patchSection } from './views/summary.js';
 import { scenarioTableHtml } from './views/rerate.js';
 import { preparePrint } from './pdf/print.js';
 import { toast } from './ui/toast.js';
-import { setMeta } from './io/storage.js';
+import { setMeta, setMetaDebounced } from './io/storage.js';
 
 // path helper (operates on the current worksheet)
 function getP(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, state.S); }
@@ -145,7 +146,7 @@ export function wireActionClicks() {
       chipDel: function () { if (r.scenarios) r.scenarios.splice(i, 1); },
       chipFlip: function () {
         state.flip = !state.flip;
-        setMeta('flip', state.flip ? '1' : '');   // the strip survives reloads
+        setMetaDebounced('flip', state.flip ? '1' : '');   // the strip survives reloads
       },
       // Print the flip-strip as a one-page table (plan F5 export v1):
       // same print pipeline as the PDF dialog, minimal custom scope.
@@ -183,6 +184,15 @@ export function wireActionClicks() {
     var res = acts[a]();
     if (res === false) { if (pushed) popSnapshot(); return; }
     changed();
-    render();
+
+    // Targeted patch for section-local actions (kv/yr/grp add/del) — avoids
+    // a full tab re-render. Falls back to full render for everything else.
+    var secIdx = (p && p.match(/^sections\.(\d+)/)) ? +RegExp.$1 : -1;
+    var localActions = { kvAdd:1, kvDel:1, yrAdd:1, yrDel:1, grpAdd:1, grpDel:1, rowAdd:1, rowDel:1, colAdd:1, colDel:1 };
+    if (secIdx >= 0 && localActions[a] && state.curTab === 'summary') {
+      patchSection(secIdx);
+    } else {
+      render();
+    }
   });
 }

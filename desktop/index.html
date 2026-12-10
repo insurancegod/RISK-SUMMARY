@@ -24,43 +24,60 @@
     <button class="tab" data-tab="losses"><span class="dot"></span>Loss history</button>
     <button class="tab" data-tab="named"><span class="dot"></span>Named insureds</button>
   </nav>
-  <div class="fmtbar disabled" id="fmtbar" aria-label="Text format">
-    <div class="fb-core">
+</header>
+<div class="shell">
+  <aside id="fmtbar" class="fmtbar disabled" aria-label="Text format">
+    <div class="fb-strip">
       <button class="fb" data-cmd="bold" title="Bold (Cmd+B)"><b>B</b></button>
       <button class="fb" data-cmd="italic" title="Italic (Cmd+I)"><i>I</i></button>
       <button class="fb" data-cmd="underline" title="Underline (Cmd+U)"><u>U</u></button>
       <button class="fb" data-cmd="strikeThrough" title="Strikethrough (Cmd+Shift+X)"><s>S</s></button>
-      <span class="sep"></span>
-      <select id="fmtBlock" aria-label="Paragraph style"><option value="">Style</option><option value="P">Body</option><option value="H2">Heading</option><option value="H3">Subheading</option><option value="BLOCKQUOTE">Quote</option></select>
-      <select id="fmtSize" aria-label="Font size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="4">Large</option><option value="5">X-large</option><option value="6">XX-large</option></select>
-      <select id="fmtColor" aria-label="Text color"><option value="">Color</option><option value="#1d2430">Black</option><option value="#a3122a">Red</option><option value="#0f4d22">Green</option><option value="#1f4e8c">Blue</option><option value="#8a5a00">Amber</option></select>
-      <button class="fb expand" id="fmtExpand" aria-expanded="false" title="More formatting options"><span class="car">▾</span> More</button>
+      <button class="fb expand" id="fmtExpand" aria-expanded="false" title="Expand the formatting panel"><span class="car">▾</span></button>
     </div>
     <div class="fb-wrap">
       <div class="fb-more">
-        <button class="fb" data-cmd="insertUnorderedList" title="Bulleted list (Cmd+Shift+L)">&bull; List</button>
-        <button class="fb" data-cmd="insertOrderedList" title="Numbered list (Cmd+Shift+O)">1. List</button>
-        <button class="fb" data-cmd="outdent" title="Decrease indent">&lsaquo; Indent</button>
-        <button class="fb" data-cmd="indent" title="Increase indent">Indent &rsaquo;</button>
-        <span class="sep"></span>
-        <button class="fb" data-cmd="hilite" title="Highlight (Cmd+Shift+H)">Highlight</button>
-        <button class="fb" data-cmd="removeFormat" title="Clear formatting (Cmd+Shift+K)">Clear</button>
-        <button class="fb" data-cmd="undo" title="Undo (Cmd+Z)">Undo</button>
-        <button class="fb" data-cmd="redo" title="Redo (Cmd+Shift+Z)">Redo</button>
-        <span class="sep"></span>
+        <button class="fb expand" id="fmtCollapse" aria-expanded="true" title="Collapse the formatting panel"><span class="car up">▴</span> Formatting</button>
+        <div class="fb-row">
+          <button class="fb" data-cmd="bold" title="Bold (Cmd+B)"><b>B</b></button>
+          <button class="fb" data-cmd="italic" title="Italic (Cmd+I)"><i>I</i></button>
+          <button class="fb" data-cmd="underline" title="Underline (Cmd+U)"><u>U</u></button>
+          <button class="fb" data-cmd="strikeThrough" title="Strikethrough (Cmd+Shift+X)"><s>S</s></button>
+        </div>
+        <select id="fmtBlock" aria-label="Paragraph style"><option value="">Style</option><option value="P">Body</option><option value="H2">Heading</option><option value="H3">Subheading</option><option value="BLOCKQUOTE">Quote</option></select>
+        <div class="fb-row">
+          <select id="fmtSize" aria-label="Font size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="4">Large</option><option value="5">X-large</option><option value="6">XX-large</option></select>
+          <select id="fmtColor" aria-label="Text color"><option value="">Color</option><option value="#1d2430">Black</option><option value="#a3122a">Red</option><option value="#0f4d22">Green</option><option value="#1f4e8c">Blue</option><option value="#8a5a00">Amber</option></select>
+        </div>
+        <div class="fb-row">
+          <button class="fb" data-cmd="insertUnorderedList" title="Bulleted list (Cmd+Shift+L)">&bull; List</button>
+          <button class="fb" data-cmd="insertOrderedList" title="Numbered list (Cmd+Shift+O)">1. List</button>
+        </div>
+        <div class="fb-row">
+          <button class="fb" data-cmd="outdent" title="Decrease indent">&lsaquo; Indent</button>
+          <button class="fb" data-cmd="indent" title="Increase indent">Indent &rsaquo;</button>
+        </div>
+        <div class="fb-row">
+          <button class="fb" data-cmd="hilite" title="Highlight (Cmd+Shift+H)">Highlight</button>
+          <button class="fb" data-cmd="removeFormat" title="Clear formatting (Cmd+Shift+K)">Clear</button>
+        </div>
+        <div class="fb-row">
+          <button class="fb" data-cmd="undo" title="Undo (Cmd+Z)">Undo</button>
+          <button class="fb" data-cmd="redo" title="Redo (Cmd+Shift+Z)">Redo</button>
+        </div>
         <span class="fbdic" title="Dictation runs on a keyboard shortcut only">🎙 Dictate <kbd>⌘⇧ Space</kbd></span>
         <span class="fbdic ghost" title="Press Cmd+/ anywhere for the full shortcut sheet">⌨ Shortcuts <kbd>⌘/</kbd></span>
       </div>
     </div>
-  </div>
-</header>
-<main id="main"></main>
+  </aside>
+  <main id="main"></main>
+</div>
 
 <dialog id="dlgFile">
   <div class="dlg-h"><span>Worksheets</span><button class="btn ghost" data-close>Close</button></div>
   <div class="dlg-b">
+    <div class="row" style="margin-bottom:10px"><input class="cell txt" id="wsSearch" placeholder="Search worksheets by name or id…" style="flex:1" aria-label="Search worksheets"><span class="note" id="wsCount"></span></div>
     <ul class="wslist" id="wslist"></ul>
-    <div class="row"><button class="btn" id="btnNew">New worksheet</button><button class="btn" id="btnDup">Duplicate this one</button><button class="btn" id="btnExample">Load example</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="btnNew">New worksheet</button><button class="btn" id="btnDup">Duplicate this one</button><button class="btn" id="btnExample">Load example</button></div>
     <div class="row" id="folderRow"><button class="btn" id="btnSaveFolder">Save this worksheet to folder…</button><button class="btn" id="btnOpenFolder">Open from folder…</button></div>
     <div class="row"><button class="btn" id="btnSaveJson">Save this worksheet (JSON)</button><button class="btn" id="btnSaveAll">Save all worksheets (one file)</button><button class="btn" id="btnLoadJson">Open a saved file</button><button class="btn" id="btnHistory">History &amp; checkpoints</button><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
     <div class="row"><button class="btn" id="btnRenewal">Mark as renewal of…</button><span class="note" id="renewalNote"></span></div>
@@ -87,8 +104,8 @@
     <label class="opt"><input type="radio" name="pdfScope" value="all" checked> All sheets (Summary, Re-rate, and any filled tabs)</label>
     <label class="opt"><input type="checkbox" id="pdfSkip" checked> Leave out empty sections and rows</label>
     <label class="opt">Paper <select id="pdfPaper"><option value="letter">Letter</option><option value="a4">A4</option></select></label>
-    <div class="row"><button class="btn primary" id="btnMakePdf">Create PDF</button><button class="btn" id="btnPrintPdf">Print / save as text PDF</button></div>
-    <p class="note">Print uses the system PDF: text stays selectable and searchable and the file is small. "Create PDF" makes a fixed copy that looks exactly like the screen, with page headers and footers.</p>
+    <div class="row"><button class="btn primary" id="btnPrintPdf">Print / save as PDF</button><button class="btn" id="btnMakePdf">Rasterized PDF</button></div>
+    <p class="note">Print uses the system PDF engine: instant, text stays selectable and searchable, and the file is small. "Rasterized PDF" makes a fixed image copy with page headers and footers — use when pixel-perfect layout matters more than file size.</p>
     <div class="progress hide" id="pdfProg"><div></div></div>
     <div id="pdfOut" class="hide" style="margin-top:12px"></div>
   </div>

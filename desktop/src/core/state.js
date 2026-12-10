@@ -3,7 +3,7 @@
 
 import { $ } from './utils.js';
 import { wsName } from './defaults.js';
-import { saveWorksheet, setMeta } from '../io/storage.js';
+import { saveWorksheet, setMeta, setMetaDebounced } from '../io/storage.js';
 
 export const state = {
   S: null,                                        // current worksheet
@@ -62,5 +62,5 @@ export function isCollapsed(id) { return state.collapsed.has(id); }
 export function toggleCollapsed(id) {
   if (state.collapsed.has(id)) state.collapsed.delete(id);
   else state.collapsed.add(id);
-  setMeta('collapsed', JSON.stringify(Array.from(state.collapsed)));
+  setMetaDebounced('collapsed', JSON.stringify(Array.from(state.collapsed)));
 }

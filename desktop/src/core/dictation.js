@@ -123,6 +123,24 @@ async function toggle(path) {
   }
 }
 
+// Inline AudioWorklet processor source — avoids a separate file.
+// Captures PCM frames on the audio thread and posts them to the main thread.
+const RECORDER_PROCESSOR_SRC = `
+class RecorderProcessor extends AudioWorkletProcessor {
+  process(inputs) {
+    const input = inputs[0];
+    if (input && input[0]) {
+      // Transfer the buffer to the main thread (zero-copy).
+      const ch = input[0];
+      const copy = new Float32Array(ch);
+      this.port.postMessage(copy, [copy.buffer]);
+    }
+    return true;  // keep processing
+  }
+}
+registerProcessor('recorder-processor', RecorderProcessor);
+`;
+
 async function startRecording(path, el) {
   let stream;
   try {
@@ -137,13 +155,27 @@ async function startRecording(path, el) {
   const actx = new AC();
   if (actx.state === 'suspended') { try { await actx.resume(); } catch (e) { } }
   const src = actx.createMediaStreamSource(stream);
-  const node = actx.createScriptProcessor(4096, 1, 1);
   const chunks = [];
-  node.onaudioprocess = function (e) {
-    chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-  };
+
+  // Prefer AudioWorklet (runs on a dedicated audio thread, no main-thread
+  // glitches); fall back to ScriptProcessor if AudioWorklet is unavailable.
+  let node;
+  if (actx.audioWorklet) {
+    const blob = new Blob([RECORDER_PROCESSOR_SRC], { type: 'application/javascript' });
+    const url = URL.createObjectURL(blob);
+    await actx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    node = new AudioWorkletNode(actx, 'recorder-processor');
+    node.port.onmessage = function (e) { chunks.push(e.data); };
+  } else {
+    // Fallback: ScriptProcessorNode (deprecated but universally available).
+    node = actx.createScriptProcessor(4096, 1, 1);
+    node.onaudioprocess = function (e) {
+      chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    };
+    node.connect(actx.destination);  // required for ScriptProcessor
+  }
   src.connect(node);
-  node.connect(actx.destination);   // required for the processor to run
 
   const session = {
     path: path, el: el,

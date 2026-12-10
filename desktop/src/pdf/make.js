@@ -1,13 +1,32 @@
 // "Create PDF" path: rasterize the fixed-layout HTML with html2canvas and
 // assemble pages with jsPDF (headers, footers, page numbers).
+//
+// Heavy libs (html2canvas, jspdf) are lazy-loaded via dynamic import() so
+// they're fetched as separate chunks only when the user actually exports.
 
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import { state } from '../core/state.js';
 import { wsName } from '../core/defaults.js';
 import { buildHtml, setPaper, pageMetrics, pdfCss } from './build.js';
 
-function makeFrame() {
+// Lazy singletons for the two heavy PDF libraries.
+let _html2canvas = null;
+let _jsPDF = null;
+async function loadPdfLibs() {
+  if (!_html2canvas) {
+    var m1 = await import('html2canvas');
+    _html2canvas = m1.default || m1;
+  }
+  if (!_jsPDF) {
+    var m2 = await import('jspdf');
+    _jsPDF = m2.jsPDF;
+  }
+}
+
+// Reusable offscreen iframe — created once, reused across exports (#9).
+// Avoids the cost of creating, writing, and tearing down a frame each time.
+var _pdfFrame = null;
+function getFrame() {
+  if (_pdfFrame && document.body.contains(_pdfFrame)) return _pdfFrame;
   var f = document.createElement('iframe');
   f.setAttribute('aria-hidden', 'true');
   f.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + (pageMetrics().CSSW + 40) + 'px;height:1200px;border:0;opacity:0;pointer-events:none';
@@ -16,6 +35,7 @@ function makeFrame() {
   d.open();
   d.write('<!doctype html><html><head><meta charset="utf-8"><style>' + pdfCss() + '</style></head><body><div id="flow"></div></body></html>');
   d.close();
+  _pdfFrame = f;
   return f;
 }
 
@@ -25,8 +45,9 @@ export async function makePdf(opts, progress) {
   opts = opts || {};
   progress = progress || function () { };
   setPaper(opts.paper === 'a4' ? 'a4' : 'letter');
+  await loadPdfLibs();
   var m = pageMetrics();
-  var f = makeFrame(), d = f.contentDocument, flow = d.getElementById('flow');
+  var f = getFrame(), d = f.contentDocument, flow = d.getElementById('flow');
   try {
     flow.innerHTML = buildHtml(opts.scope || 'current', opts.skip !== false);
     if (d.fonts && d.fonts.ready) await d.fonts.ready;
@@ -63,7 +84,7 @@ export async function makePdf(opts, progress) {
       });
       flow.innerHTML = '';
       flow.appendChild(pg);
-      var cv = await html2canvas(pg, { scale: opts.scale || 2, backgroundColor: '#ffffff', logging: false, useCORS: false, windowWidth: m.CSSW + 40 });
+      var cv = await _html2canvas(pg, { scale: opts.scale || 2, backgroundColor: '#ffffff', logging: false, useCORS: false, windowWidth: m.CSSW + 40 });
       var cssH = cv.height / (opts.scale || 2), sliceH = m.PAGEH * (opts.scale || 2);
       for (var y = 0; y < cv.height; y += sliceH) {
         var hh = Math.min(sliceH, cv.height - y);
@@ -79,7 +100,7 @@ export async function makePdf(opts, progress) {
       progress(0.1 + 0.8 * (p + 1) / pages.length);
       await sleep(0);
     }
-    var doc = new jsPDF({ unit: 'pt', format: opts.paper === 'a4' ? 'a4' : 'letter', compress: true });
+    var doc = new _jsPDF({ unit: 'pt', format: opts.paper === 'a4' ? 'a4' : 'letter', compress: true });
     var S = state.S, name = wsName(S);
     var date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     doc.setProperties({ title: 'Risk summary - ' + name, subject: 'Excess casualty risk summary', creator: 'Risk Summary' });
@@ -97,6 +118,7 @@ export async function makePdf(opts, progress) {
     progress(1);
     return { blob: doc.output('blob'), pages: shots.length, debug: dbg, pageH: m.PAGEH };
   } finally {
-    f.remove();
+    // Frame is reused on subsequent exports — just clear the content.
+    if (d && d.getElementById('flow')) d.getElementById('flow').innerHTML = '';
   }
 }

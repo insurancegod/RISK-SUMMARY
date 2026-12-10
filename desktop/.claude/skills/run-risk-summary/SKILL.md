@@ -105,6 +105,21 @@ don't run here.
 - The native app cannot be clicked/typed into programmatically (WKWebView,
   no CDP). UI changes are verified in web mode; the native window is a
   rendering check only.
+- **Lazy-loaded PDF chunks need a network request.** When the driver tests
+  PDF export, the `vendor-pdf` chunk (~595 KB) loads for the first time.
+  In dev mode (vite :1420) this is served locally and nearly instant; the
+  test still works but may add ~1s on the very first export. Subsequent
+  exports in the same session reuse the cached module.
+- **Targeted section patches can mask render bugs.** Section-local actions
+  (kvAdd/kvDel/yrAdd/yrDel/grpAdd/grpDel/rowAdd/rowDel/colAdd/colDel) use
+  `patchSection(i)` instead of full `render()`. If a patch target isn't
+  found (wrong tab, stale index), it falls back to full render. If you see
+  a DOM inconsistency after a section edit, check that the action path
+  matches `^sections\.\d+` and that the current tab is `summary`.
+- **Debounced meta writes may not flush in tests.** `setMetaDebounced()`
+  buffers writes for 200ms. If a test checks meta state immediately after
+  a tab switch or collapse toggle, the write may not have landed yet.
+  Use `flushMeta()` or add a small wait in test assertions.
 
 ## Troubleshooting
 
@@ -113,5 +128,6 @@ don't run here.
 | `tauri dev`: `error when starting dev server` | Port 1420 busy: `lsof -ti :1420 \| xargs kill` |
 | `desktop-shot`: "Native app is not running" | `npm run tauri dev` first |
 | `flow` PDF step times out | Look for `PAGE ERROR:` lines above it — html2canvas/jsPDF failures surface there, not in the dialog |
+| `flow` PDF step is slow on first run | Normal — the `vendor-pdf` chunk loads for the first time; subsequent exports are faster |
 | Playwright `channel: 'chrome'` launch error | Google Chrome not installed; install it or point `executablePath` at a Chromium build |
 | Rust: `requires rustc 1.94` | `rustup update stable` |

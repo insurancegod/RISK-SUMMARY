@@ -102,6 +102,7 @@ pub fn ws_save(
 
 pub const HIST_THROTTLE_MS: i64 = 15 * 60 * 1000; // at most one auto-snapshot per 15 min
 pub const HIST_KEEP: i64 = 100;                    // latest snapshots kept per worksheet
+pub const HIST_GLOBAL_KEEP: i64 = 2000;            // global snapshot cap across ALL worksheets
 
 /// Insert an automatic snapshot if the last one is older than the throttle
 /// window (or none exists). Prunes to the latest HIST_KEEP rows.
@@ -130,7 +131,35 @@ pub fn hist_maybe_snapshot(
              (SELECT id FROM worksheet_history WHERE ws_id = ?1 ORDER BY created DESC LIMIT ?2)",
             params![ws_id, HIST_KEEP],
         )?;
+        hist_prune_global(conn)?;
     }
+    Ok(())
+}
+
+/// Global snapshot cap: per-worksheet pruning alone lets a book of hundreds of
+/// accounts grow the history table without bound (100 snapshots x N worksheets
+/// of full JSON). Keep the newest HIST_GLOBAL_KEEP rows overall.
+pub fn hist_prune_global(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute(
+        "DELETE FROM worksheet_history WHERE id NOT IN
+         (SELECT id FROM worksheet_history ORDER BY created DESC LIMIT ?1)",
+        params![HIST_GLOBAL_KEEP],
+    )?;
+    Ok(())
+}
+
+/// Delete a worksheet and everything that references it. Without this cascade,
+/// history snapshots and attachment rows for deleted accounts orphaned forever
+/// and silently grew the database in large books.
+pub fn ws_purge(conn: &Connection, ws_id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM worksheet_history WHERE ws_id = ?1", params![ws_id])?;
+    conn.execute(
+        "DELETE FROM attachment_text WHERE att_id IN
+         (SELECT att_id FROM attachments WHERE ws_id = ?1)",
+        params![ws_id],
+    )?;
+    conn.execute("DELETE FROM attachments WHERE ws_id = ?1", params![ws_id])?;
+    conn.execute("DELETE FROM worksheets WHERE id = ?1", params![ws_id])?;
     Ok(())
 }
 
@@ -146,6 +175,7 @@ pub fn hist_checkpoint(conn: &Connection, ws_id: &str, label: &str) -> rusqlite:
             "INSERT INTO worksheet_history (ws_id, snapshot, created, label) VALUES (?1, ?2, ?3, ?4)",
             params![ws_id, c, chrono_now_ms(), label],
         )?;
+        hist_prune_global(conn)?;
     }
     Ok(())
 }
@@ -221,6 +251,39 @@ mod tests {
     }
 
     #[test]
+    fn ws_purge_removes_history_and_attachments() {
+        let c = mem();
+        save(&c, "w1", "{\"v\":1}", 1000);
+        hist_maybe_snapshot(&c, "w1", "{\"v\":1}", 1000).unwrap();
+        c.execute(
+            "INSERT INTO attachments (ws_id, att_id, name, size, added, searchable)
+             VALUES ('w1','a1','x.pdf',1,0,0)", []).unwrap();
+        c.execute("INSERT INTO attachment_text (att_id, page_no, text) VALUES ('a1',1,'hi')", []).unwrap();
+        ws_purge(&c, "w1").unwrap();
+        let q = |c: &Connection, t: &str| -> i64 {
+            c.query_row(&format!("SELECT COUNT(*) FROM {}", t), [], |r| r.get(0)).unwrap()
+        };
+        assert_eq!(q(&c, "worksheets"), 0);
+        assert_eq!(q(&c, "worksheet_history"), 0);
+        assert_eq!(q(&c, "attachments"), 0);
+        assert_eq!(q(&c, "attachment_text"), 0);
+    }
+
+    #[test]
+    fn hist_global_prune_caps_total_snapshots() {
+        let c = mem();
+        for i in 0..(HIST_GLOBAL_KEEP + 10) {
+            c.execute(
+                "INSERT INTO worksheet_history (ws_id, snapshot, created, label) VALUES (?1, '{}', ?2, '')",
+                params![format!("w{}", i % 5), i as i64],
+            ).unwrap();
+        }
+        hist_prune_global(&c).unwrap();
+        let n: i64 = c.query_row("SELECT COUNT(*) FROM worksheet_history", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, HIST_GLOBAL_KEEP);
+    }
+
+    #[test]
     fn first_save_snapshots_immediately() {
         let c = mem();
         hist_maybe_snapshot(&c, "w1", "{\"v\":1}", 1000).unwrap();
@@ -262,10 +325,16 @@ mod tests {
 }
 
 #[tauri::command]
-pub fn ws_delete(db: tauri::State<Db>, id: String) -> Result<(), String> {
+pub fn ws_delete(app: tauri::AppHandle, db: tauri::State<Db>, id: String) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    conn.execute("DELETE FROM worksheets WHERE id = ?1", params![id])
-        .map_err(|e| e.to_string())?;
+    ws_purge(&conn, &id).map_err(|e| e.to_string())?;
+    drop(conn);
+    // attachment files live on disk outside the DB; remove them with the rows
+    if let Ok(base) = app.path().app_data_dir() {
+        let _ = std::fs::remove_dir_all(
+            crate::vault::att_dir_pub(&base, &id),
+        );
+    }
     Ok(())
 }
 

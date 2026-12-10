@@ -100,6 +100,52 @@ function sectionTools(s, i) {
     '<button class="btn ghost" data-act="secUp" data-i="' + i + '" title="Move up" aria-label="Move up">Up</button><button class="btn ghost" data-act="secDown" data-i="' + i + '" title="Move down" aria-label="Move down">Down</button><button class="btn ghost" data-act="secDup" data-i="' + i + '" title="Duplicate section" aria-label="Duplicate section">Duplicate</button><button class="btn ghost danger" data-act="secDel" data-i="' + i + '" aria-label="Remove section">Remove</button></span>';
 }
 
+// Render just the body HTML for a single section (used by both full render
+// and targeted card-patch for fast single-section updates).
+function sectionBodyHtml(s, p) {
+  var h = '';
+  if (s.type === 'rich') h += '<div class="rt" contenteditable="true" data-rich="' + p + '.html" data-ph="Type here. Use the format bar for bold, lists, headings and size.">' + s.html + '</div>';
+  else if (s.type === 'twocol') h += '<div class="twocol"><div><div class="sub" contenteditable="plaintext-only" data-txt="' + p + '.lt">' + esc(s.lt) + '</div><div class="rt" contenteditable="true" data-rich="' + p + '.left" data-ph="Exposures">' + s.left + '</div></div><div><div class="sub" contenteditable="plaintext-only" data-txt="' + p + '.rt">' + esc(s.rt) + '</div><div class="rt" contenteditable="true" data-rich="' + p + '.right" data-ph="Controls">' + s.right + '</div></div></div>';
+  else if (s.type === 'kv') h += kvHtml(s.rows, p + '.rows', true);
+  else if (s.type === 'losses') {
+    s.groups.forEach(function (g, gi) {
+      var gp = p + '.groups.' + gi;
+      h += '<div class="loss-group"><div class="gh"><input value="' + esc(g.name) + '" data-val="' + gp + '.name" aria-label="Coverage name"><span style="flex:1"></span><button class="btn small" data-act="yrAdd" data-path="' + gp + '">Add year</button><button class="btn small ghost danger" data-act="grpDel" data-path="' + p + '" data-i="' + gi + '">Remove</button></div>';
+      g.rows.forEach(function (r, ri) {
+        h += '<div class="lrow"><input class="yr" value="' + esc(r.year) + '" data-val="' + gp + '.rows.' + ri + '.year" aria-label="Year"><div class="rt" contenteditable="true" data-rich="' + gp + '.rows.' + ri + '.html" data-ph="Losses, counts, notes"></div><button class="x" data-act="yrDel" data-path="' + gp + '" data-i="' + ri + '" aria-label="Remove year">&times;</button></div>';
+      });
+      h += '</div>';
+    });
+    h += '<div class="addbar"><button class="btn small" data-act="grpAdd" data-path="' + p + '">Add coverage</button></div>';
+  }
+  else if (s.type === 'table') h += tableHtml(s.table, p + '.table');
+  return h;
+}
+
+// Targeted DOM patch: rebuild only one section card by its index.
+// Used by actions that change a single section (kvAdd, kvDel, yrAdd, yrDel,
+// grpAdd, grpDel) so we don't re-render the entire Summary tab.
+export function patchSection(i) {
+  if (state.curTab !== 'summary') { render(); return; }
+  var s = state.S.sections[i];
+  if (!s) { render(); return; }
+  var card = document.querySelector('.card[data-sec="' + s.id + '"]');
+  if (!card) { render(); return; }
+  var body = card.querySelector('.card-b');
+  if (!body) { render(); return; }
+  var p = 'sections.' + i;
+  body.innerHTML = sectionBodyHtml(s, p);
+  // Rich HTML for loss rows (avoid attribute escaping issues).
+  if (s.type === 'losses') {
+    s.groups.forEach(function (g, gi) {
+      g.rows.forEach(function (r, ri) {
+        var e = body.querySelector('[data-rich="' + p + '.groups.' + gi + '.rows.' + ri + '.html"]');
+        if (e) e.innerHTML = r.html;
+      });
+    });
+  }
+}
+
 function kvHtml(rows, path, one) {
   return '<div class="kv' + (one ? ' one' : '') + '">' + rows.map(function (r, j) {
     return '<div class="row"><div class="k" contenteditable="plaintext-only" data-txt="' + path + '.' + j + '.k">' + esc(r.k) + '</div><div class="v" contenteditable="plaintext-only" data-txt="' + path + '.' + j + '.v">' + esc(r.v) + '</div>' +
@@ -113,23 +159,7 @@ export function renderSummary() {
   var h = '<div class="card" data-sec="acct"><div class="card-h gray"><span class="title">Account</span><button class="chev" data-collapse="acct" aria-label="Collapse">▾</button></div><div class="card-b" style="padding:0">' + kvHtml(S.header, 'header', false) + '</div></div>';
   S.sections.forEach(function (s, i) {
     var p = 'sections.' + i;
-    h += '<div class="card' + (isCollapsed(s.id) ? ' collapsed' : '') + '" data-sec="' + s.id + '"><div class="card-h"><button class="grip" data-grip title="Drag to reorder this section" aria-label="Drag to reorder section">⠿</button><span class="title" contenteditable="plaintext-only" data-txt="' + p + '.title">' + esc(s.title) + '</span><button class="chev" data-collapse="' + s.id + '" aria-label="Collapse">▾</button>' + sectionTools(s, i) + '</div><div class="card-b">';
-    if (s.type === 'rich') h += '<div class="rt" contenteditable="true" data-rich="' + p + '.html" data-ph="Type here. Use the format bar for bold, lists, headings and size.">' + s.html + '</div>';
-    else if (s.type === 'twocol') h += '<div class="twocol"><div><div class="sub" contenteditable="plaintext-only" data-txt="' + p + '.lt">' + esc(s.lt) + '</div><div class="rt" contenteditable="true" data-rich="' + p + '.left" data-ph="Exposures">' + s.left + '</div></div><div><div class="sub" contenteditable="plaintext-only" data-txt="' + p + '.rt">' + esc(s.rt) + '</div><div class="rt" contenteditable="true" data-rich="' + p + '.right" data-ph="Controls">' + s.right + '</div></div></div>';
-    else if (s.type === 'kv') h += kvHtml(s.rows, p + '.rows', true);
-    else if (s.type === 'losses') {
-      s.groups.forEach(function (g, gi) {
-        var gp = p + '.groups.' + gi;
-        h += '<div class="loss-group"><div class="gh"><input value="' + esc(g.name) + '" data-val="' + gp + '.name" aria-label="Coverage name"><span style="flex:1"></span><button class="btn small" data-act="yrAdd" data-path="' + gp + '">Add year</button><button class="btn small ghost danger" data-act="grpDel" data-path="' + p + '" data-i="' + gi + '">Remove</button></div>';
-        g.rows.forEach(function (r, ri) {
-          h += '<div class="lrow"><input class="yr" value="' + esc(r.year) + '" data-val="' + gp + '.rows.' + ri + '.year" aria-label="Year"><div class="rt" contenteditable="true" data-rich="' + gp + '.rows.' + ri + '.html" data-ph="Losses, counts, notes"></div><button class="x" data-act="yrDel" data-path="' + gp + '" data-i="' + ri + '" aria-label="Remove year">&times;</button></div>';
-        });
-        h += '</div>';
-      });
-      h += '<div class="addbar"><button class="btn small" data-act="grpAdd" data-path="' + p + '">Add coverage</button></div>';
-    }
-    else if (s.type === 'table') h += tableHtml(s.table, p + '.table');
-    h += '</div></div>';
+    h += '<div class="card' + (isCollapsed(s.id) ? ' collapsed' : '') + '" data-sec="' + s.id + '"><div class="card-h"><button class="grip" data-grip title="Drag to reorder this section" aria-label="Drag to reorder section">⠿</button><span class="title" contenteditable="plaintext-only" data-txt="' + p + '.title">' + esc(s.title) + '</span><button class="chev" data-collapse="' + s.id + '" aria-label="Collapse">▾</button>' + sectionTools(s, i) + '</div><div class="card-b">' + sectionBodyHtml(s, p) + '</div></div>';
   });
   h += '<div class="addbar"><button class="btn" data-act="secAdd" data-type="rich">Add text section</button><button class="btn" data-act="secAdd" data-type="twocol">Add two-column section</button><button class="btn" data-act="secAdd" data-type="kv">Add field list</button><button class="btn" data-act="secAdd" data-type="table">Add table</button></div>';
   var m = $('#main');
