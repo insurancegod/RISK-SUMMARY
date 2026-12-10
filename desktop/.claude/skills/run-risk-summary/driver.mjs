@@ -89,9 +89,11 @@ async function cmdFlow() {
   await page.click('#btnFile');
   await page.waitForSelector('#dlgFile[open]');
   await page.fill('#wsSearch', 'zzz-none');
-  await page.waitForFunction(() => document.querySelectorAll('#wslist li').length === 0);
+  // no matches renders a "No worksheet matches" placeholder li, so wait on
+  // the visible count instead of the raw li count
+  await page.waitForFunction(() => (document.getElementById('wsCount').textContent || '').startsWith('0 of'));
   const cnt0 = await page.locator('#wsCount').textContent();
-  check('worksheet search filters + counts', /0 of 0/.test(cnt0), cnt0);
+  check('worksheet search filters + counts', /^0 of \d+$/.test(cnt0), cnt0);
   await page.fill('#wsSearch', '');
   await page.click('#btnExample');
   await page.waitForFunction(() => document.getElementById('brandName').textContent.includes('Sample Retail'));

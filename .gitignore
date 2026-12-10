@@ -7,3 +7,4 @@ desktop/*.zip
 *.zip
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
+desktop/shot*.mjs
