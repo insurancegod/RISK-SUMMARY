@@ -24,6 +24,7 @@ const HOTKEY_KEY = 'm';
 let rec = null;          // active recording session (see startRecording)
 let lastPath = null;     // path of the last-focused editable (hotkey target)
 let pending = false;     // toggle() awaiting the model check — ignore re-entry
+let stopping = false;    // stop/transcription in flight — block a second recording
 let unlistenProgress = null;
 
 /* ---------- wiring ---------- */
@@ -106,7 +107,16 @@ function caretToEnd(el) {
 }
 
 async function toggle(path) {
-  if (rec) { stopRecording(); return; }   // hotkey / mic again while recording = stop
+  // stopRecording() clears rec synchronously but awaits the transcript, so a
+  // re-press during that window would otherwise start a second recording. The
+  // stopping flag holds re-presses out until transcription finishes.
+  if (stopping) return;
+  if (rec) {
+    stopping = true;
+    try { await stopRecording(); }
+    finally { stopping = false; }
+    return;
+  }
   if (pending) return;                    // model check in flight — ignore re-entry
   if (!isTauri) { toast('Dictation requires the desktop app'); return; }
   pending = true;
@@ -371,13 +381,19 @@ function downloadModel(st) {
     }
 
     // Listen as soon as the dialog is up — no missed early progress events.
+    // If the dialog closes before listen() resolves, finish() has already run
+    // with unlistenProgress still null; the .then below then removes the
+    // listener itself instead of leaking it onto a detached dialog.
     listen('dictate-progress', function (e) {
       const d = e.payload || {};
       if (d.phase !== 'download') return;
       bar.style.width = (d.pct || 0) + '%';
       note.textContent = 'Downloading… ' + (d.pct || 0) + '%  (' +
         ((d.received || 0) / 1048576).toFixed(1) + ' / ' + ((d.total || 0) / 1048576).toFixed(1) + ' MB)';
-    }).then(function (un) { unlistenProgress = un; });
+    }).then(function (un) {
+      if (settled) { un(); return; }   // dialog already closed — drop it now
+      unlistenProgress = un;
+    });
 
     dlg.querySelector('[data-close]').addEventListener('click', function () { finish(false); });
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); finish(false); });

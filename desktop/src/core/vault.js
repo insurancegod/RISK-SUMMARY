@@ -72,6 +72,9 @@ export async function purgeVault(wsId) {
   if (!isTauri) return;
   try { await invoke('vault_delete_ws', { wsId: wsId }); } catch (e) { }
   docCache = {};
+  // Reset viewer state too: a still-open viewer's attId now points at deleted
+  // bytes, and gotoPage() would error fetching a gone document.
+  viewState = { attId: null, page: 1, pages: 0 };
 }
 
 /* ---------- dialogs ---------- */
@@ -226,11 +229,19 @@ export function wireVault() {
   }
   btn.addEventListener('click', function () { openVault(); });
 
-  // drag & drop anywhere on the window attaches to the current worksheet
+  // drag & drop anywhere on the window attaches to the current worksheet.
+  // Files attach sequentially (concurrent calls race on attachment_ids and
+  // interleave toasts); non-PDF files are counted and reported in one toast.
   document.addEventListener('dragover', function (e) { e.preventDefault(); });
   document.addEventListener('drop', function (e) {
     e.preventDefault();
     if (!e.dataTransfer || !e.dataTransfer.files) return;
-    Array.prototype.slice.call(e.dataTransfer.files).forEach(function (f) { attachFile(f); });
+    var files = Array.prototype.slice.call(e.dataTransfer.files);
+    var pdfs = files.filter(function (f) { return /\.pdf$/i.test(f.name); });
+    var skipped = files.length - pdfs.length;
+    (async function () {
+      for (var i = 0; i < pdfs.length; i++) await attachFile(pdfs[i]);
+      if (skipped) toast('Skipped ' + skipped + ' non-PDF ' + (skipped === 1 ? 'file' : 'files') + ' — PDFs only');
+    })();
   });
 }

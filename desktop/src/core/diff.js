@@ -68,6 +68,12 @@ function diffLosses(d, ns, os) {
       if (or && (or.html || '') !== (nr.html || ''))
         d.losses.push({ kind: 'loss', group: ng.name, year: nr.year, diff: wordDiff(strip(or.html), strip(nr.html)) });
     });
+    // Rows DELETED from a surviving group (e.g. a year removed) — report as a
+    // full-content deletion so removals surface instead of silently vanishing.
+    oldR.forEach(function (or) {
+      if (!newR.find(function (x) { return x.id === or.id; }))
+        d.losses.push({ kind: 'loss', group: og.name, year: or.year, diff: wordDiff(strip(or.html), '') });
+    });
   });
   oldG.forEach(function (og) {
     if (!newG.find(function (x) { return x.id === og.id; }))

@@ -3,6 +3,7 @@
 // the button is hidden in browser mode.
 
 import { state, saveNow, updateBrand } from '../core/state.js';
+import { snapshot } from '../core/undo.js';
 import { esc } from '../core/utils.js';
 import { wsName, migrate } from '../core/defaults.js';
 import { historyList, historyGet, historyCheckpoint } from '../io/storage.js';
@@ -36,10 +37,12 @@ function renderDiffHtml(d) {
     else if (s.kind === 'removed') h += '<div class="hi">&minus; Section removed: ' + esc(s.title) + '</div>';
     else if (s.kind === 'retitled') h += '<div class="hi">Section retitled: ' + esc(s.title) + ' &rarr; ' + esc(s.newTitle) + '</div>';
     else if (s.kind === 'content') h += '<div class="hd">' + esc(s.title) + '</div><div class="hi">' + renderDiff(s.diff) + '</div>';
-    else if (s.kind === 'loss') h += '<div class="hd">Losses &mdash; ' + esc(s.group) + ' ' + esc(s.year) + '</div><div class="hi">' + renderDiff(s.diff) + '</div>';
-    else if (s.kind === 'group') h += '<div class="hi">Losses &mdash; ' + esc(s.group) + ': ' + esc(s.note) + '</div>';
     else if (s.kind === 'kv') h += '<div class="hi">' + esc(s.title) + ' &middot; ' + esc(s.k) + ': <del>' + esc(s.oldV) + '</del> &rarr; <ins>' + esc(s.newV) + '</ins></div>';
     else if (s.kind === 'table') h += '<div class="hi">' + esc(s.title) + ': ' + esc(s.summary) + '</div>';
+  });
+  d.losses.forEach(function (s) {
+    if (s.kind === 'loss') h += '<div class="hd">Losses &mdash; ' + esc(s.group) + ' ' + esc(s.year) + '</div><div class="hi">' + renderDiff(s.diff) + '</div>';
+    else if (s.kind === 'group') h += '<div class="hi">Losses &mdash; ' + esc(s.group) + ': ' + esc(s.note) + '</div>';
   });
   if (d.rerate.length) {
     h += '<div class="hd">Re-rate</div>' + d.rerate.map(function (x) {
@@ -135,6 +138,9 @@ function ensureDlg() {
       ws.id = uid();
       ws.created = Date.now();
       ws.updated = Date.now();
+      // Snapshot the worksheet being replaced so the pre-copy state is
+      // recoverable via Cmd+Z (open-as-copy is a structural edit).
+      snapshot();
       state.S = ws;
       await saveNow();
       render();

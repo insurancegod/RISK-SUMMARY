@@ -113,10 +113,10 @@ export async function makePdf(opts, progress) {
       doc.addImage(s.url, 'JPEG', m.ML, m.MT, m.PW - m.ML - m.MR, s.h * m.K, undefined, 'FAST');
       doc.setDrawColor(217, 222, 230); doc.setLineWidth(0.5); doc.line(m.ML, m.PH - 30, m.PW - m.MR, m.PH - 30);
       doc.text('Confidential. For underwriting use.', m.ML, m.PH - 18);
-      doc.text('Page ' + (i + 1) + ' of ' + shots.length, m.PW - m.MR, m.PH - 18, { align: 'right' });
+      doc.text('Page ' + (i + 1) + ' of ' + pages.length, m.PW - m.MR, m.PH - 18, { align: 'right' });
     });
     progress(1);
-    return { blob: doc.output('blob'), pages: shots.length, debug: dbg, pageH: m.PAGEH };
+    return { blob: doc.output('blob'), pages: pages.length, debug: dbg, pageH: m.PAGEH };
   } finally {
     // Frame is reused on subsequent exports — just clear the content.
     if (d && d.getElementById('flow')) d.getElementById('flow').innerHTML = '';

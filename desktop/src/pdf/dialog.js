@@ -50,7 +50,9 @@ export function wirePdfDialog() {
       };
       window.addEventListener('afterprint', off);
       window.print();
-      off();
+      // Don't clear .printing synchronously — async print engines may not have
+      // captured the page yet. Clear on afterprint; timeout is the fallback.
+      setTimeout(off, 2000);
     } catch (e) {
       alert('Could not prepare print: ' + (e && e.message || e));
     }

@@ -120,7 +120,12 @@ pub fn hist_maybe_snapshot(
     )?;
     let due = match last {
         None => true,
-        Some(t) => updated - t >= HIST_THROTTLE_MS,
+        // Normal path: snapshot once the throttle window has elapsed. A
+        // backwards delta (updated < last snapshot, e.g. clock skew or a
+        // restored worksheet with an older stamp) is also eligible — otherwise
+        // the negative difference would never exceed the window and snapshots
+        // would silently stall for that worksheet.
+        Some(t) => updated < t || updated - t >= HIST_THROTTLE_MS,
     };
     if due {
         conn.execute(

@@ -33,7 +33,10 @@ function setP(path, v) {
 }
 function getP(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, state.S); }
 
+let wiredInputs = false;
 export function wireInputEvents() {
+  if (wiredInputs) return;   // guard against stacked listeners on re-init/HMR
+  wiredInputs = true;
   document.addEventListener('input', function (e) {
     const t = e.target, d = t.dataset;
     if (d.rich) { setP(d.rich, t.innerHTML); changed(); memoryFor(d.rich, t.innerText, t); return; }
@@ -134,6 +137,8 @@ export function wireInputEvents() {
       : Object.keys(curRow.cells);
     const ci = colIds.indexOf(colId);
     if (ci < 0) return;
+    // Snapshot before mutating so Cmd+Z can undo a table paste.
+    snapshot();
     grid.forEach(function (line, dr) {
       line.forEach(function (val, dc) {
         let r = rows[startRow + dr];
@@ -200,6 +205,8 @@ export function wireInputEvents() {
     const rows = getP(m[1]);
     if (!rows || !rows.length) return false;
     const colIds = Object.keys(rows[0].cells);
+    // Snapshot before mutating so Cmd+Z can undo an Enter-added row.
+    snapshot();
     const o = { id: uid(), cells: {} };
     colIds.forEach(function (id) { o.cells[id] = ''; });
     rows.push(o);
@@ -273,6 +280,8 @@ function addRowAtFocused() {
   const rows = getP(m[1]);
   const cur = rows[+m[2]];
   if (!cur) return;
+  // Snapshot before mutating so Cmd+Z can undo an added row.
+  snapshot();
   const o = { id: uid(), cells: {} };
   Object.keys(cur.cells).forEach(function (id) { o.cells[id] = ''; });
   rows.splice(+m[2] + 1, 0, o);
@@ -282,7 +291,10 @@ function addRowAtFocused() {
   if (el) el.focus();
 }
 
+let wiredShortcuts = false;
 export function wireShortcuts() {
+  if (wiredShortcuts) return;   // guard against stacked listeners on re-init/HMR
+  wiredShortcuts = true;
   document.addEventListener('keydown', function (e) {
     const mod = e.metaKey || e.ctrlKey;
     if (!mod) return;

@@ -51,6 +51,10 @@ export async function saveNow() {
       const ok = await saveWorksheet(state.S);
       if (ok) {
         saveFails = 0;
+        // Cancel any pending auto-retry: a stale timer firing after a
+        // successful save would trigger a redundant saveNow().
+        clearTimeout(retryT);
+        retryT = null;
         hideSaveError();
         // Remember which worksheet was open so the next start restores it.
         setMeta('current', state.S.id);

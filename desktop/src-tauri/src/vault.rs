@@ -154,14 +154,39 @@ pub fn vault_search_rows(
     rows.collect()
 }
 
+/// Snap a byte offset to a character boundary so `text[lo..hi]` can
+/// never panic on multibyte input: `lo` floors to the boundary at or
+/// before the offset, `hi` ceils to the boundary at or after it. Both
+/// are clamped to the string length first.
+fn win_start(s: &str, i: usize) -> usize {
+    let mut i = i.min(s.len());
+    while i > 0 && !s.is_char_boundary(i) {
+        i -= 1;
+    }
+    i
+}
+fn win_end(s: &str, i: usize) -> usize {
+    let mut i = i.min(s.len());
+    while i < s.len() && !s.is_char_boundary(i) {
+        i += 1;
+    }
+    i
+}
+
 fn snippet(text: &str, q: &str) -> String {
     let lower = text.to_lowercase();
     let ql = q.to_lowercase();
     match lower.find(&ql) {
         None => text.chars().take(160).collect(),
         Some(pos) => {
-            let start = pos.saturating_sub(80);
-            let end = (pos + ql.len() + 80).min(text.len());
+            // `find` returns a byte offset into `lower`, and lowercasing
+            // can shift byte lengths for a few codepoints — so clamp both
+            // window ends against `text` and snap them to char boundaries.
+            // Multibyte chars (em dash, curly quote — common in loss-run
+            // PDFs) can then never be split mid-character.
+            let start = win_start(text, pos.saturating_sub(80));
+            let end = win_end(text, (pos + ql.len() + 80).min(text.len()));
+            let end = end.max(start);
             let mut s = String::new();
             if start > 0 {
                 s.push('…');
@@ -245,6 +270,15 @@ mod tests {
         let s = snippet(&long, "claim 999");
         assert!(s.contains("CLAIM 999"));
         assert!(s.starts_with('…'));
+    }
+
+    #[test]
+    fn snippet_never_splits_multibyte_chars() {
+        // Match placed so the -80 window lands inside the 3-byte em dash;
+        // a raw byte slice would panic here, char-safe boundaries must not.
+        let text = "a".repeat(78) + "—" + &"b".repeat(78) + "CLAIM 999 open";
+        let s = snippet(&text, "claim 999");
+        assert!(s.contains("CLAIM 999"));
     }
 }
 

@@ -368,8 +368,14 @@ export function wireSelection() {
   });
 
   // Re-apply marks after any full re-render (render() rebuilds #main).
-  new MutationObserver(function () { if (sel) paint(); })
-    .observe($('#main'), { childList: true });
+  // Debounced via rAF: rapid edits fire many childList mutations, and a full
+  // repaint per mutation is wasteful — coalesce them into at most one per frame.
+  var repaintQueued = false;
+  new MutationObserver(function () {
+    if (!sel || repaintQueued) return;
+    repaintQueued = true;
+    requestAnimationFrame(function () { repaintQueued = false; if (sel) paint(); });
+  }).observe($('#main'), { childList: true });
 }
 
 function tableRefFrom(gutterEl) {

@@ -245,7 +245,11 @@ export function wireActionClicks() {
         };
         window.addEventListener('afterprint', off);
         try { window.print(); } catch (e) { /* headless / blocked — table is built */ }
-        off();
+        // Don't clear .printing synchronously: async print engines (e.g. Firefox)
+        // may not have captured the page yet, and removing the class early makes
+        // the printed page show the app UI. Clear on afterprint; the timeout is a
+        // fallback for engines that never fire the event.
+        setTimeout(off, 2000);
         return false;   // no state change — skip the undo snapshot
       },
       autoApply: function () {
